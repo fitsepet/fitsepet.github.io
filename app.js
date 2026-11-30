@@ -3,7 +3,7 @@
 'use strict';
 const FS = window.FS, D = FS.D;
 const KEY = 'fitsepet.v1';
-const SURUM = '1.0';
+const SURUM = '1.1';
 const SURUM_TARIH = '30 Kasım 2026';
 let installEvt = null;
 const standalone = () => { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } };
@@ -13,6 +13,7 @@ let tab = 'bugun';
 let menuDay = 0;
 let OB = null;          // onboarding taslağı
 let pendingReceipt = null;
+let havuzBekleyen = null; // onay beklenen fiş satırları
 const cache = {};
 
 // ---------- yardımcılar ----------
@@ -143,6 +144,13 @@ function demoState() {
 
 // ---------- plan üretimi ----------
 function genPlan(done, opts) {
+  // Ortak havuz açıksa menüden önce güncel fiyatları al (en fazla 2,5 sn bekle); menü gerçek fiyatlarla kurulsun
+  const sonra = () => { if (done) done(); setTimeout(havuzSync, 400); };
+  const isler = [resmiYukle(true)];
+  if (window.FSHAVUZ && FSHAVUZ.acik() && S) { FSHAVUZ.durum(S); isler.push(FSHAVUZ.cek(S).catch(() => false)); }
+  Promise.race([Promise.all(isler), new Promise((r) => setTimeout(r, 2500))]).then(() => genPlanRun(sonra, opts));
+}
+function genPlanRun(done, opts) {
   const L = $('#loader');
   L.innerHTML = plateSVG([{ c: '#e3402b', w: 3 }, { c: '#5f9e43', w: 2.4 }, { c: '#f4c03f', w: 2 }, { c: '#dd7736', w: 1.8 }, { c: '#efc39d', w: 2.2 }, { c: '#c69853', w: 1.6 }], { seed: 9, spin: true }) +
     '<div><h2>Menün hazırlanıyor</h2><p class="mute small" id="ldTxt" style="margin-top:6px">Kalori, protein, bütçe ve paket boyları birlikte hesaplanıyor…</p></div><div class="meter"><i id="ldBar" style="width:2%"></i></div>';
@@ -272,6 +280,11 @@ function vListe() {
   h += '<div class="card"><h3>Aynı liste hangi markette kaç lira?</h3><div class="bars" style="margin-top:8px">';
   R.marketTotals.forEach((x) => { h += '<div class="b' + (R.chosen.includes(x.m) ? ' on' : '') + '" title="' + esc(x.ad) + ': ' + tl(x.total) + (x.missing.length ? ' · bu markette olmayan: ' + esc(x.missing.join(', ')) : '') + '"><span>' + esc(x.ad) + '</span><span class="tr"><i style="width:' + (x.total / mx * 100).toFixed(1) + '%"></i></span><span class="v">' + tl0(x.total) + '</span></div>'; });
   h += '</div><p class="tiny mute" style="margin-top:6px">Tek market fiyatlarında o markette olmayan ürünler en ucuz diğer marketten alınmış sayılır. Her ürünü en ucuzdan alırsan ' + tl0(R.allTotal) + '.</p></div>';
+  const srcs = R.list.map((x) => FS.priceSource(S, x.id, x.pick.m));
+  const say = (t) => srcs.filter((k) => k.tip === t).length; const nR = say('resmi'), nFis = say('fis'), nHv = say('havuz'), nGer = nR + nFis + nHv;
+  const parca = [nR ? 'Market Fiyatı ' + nR : '', nFis ? 'senin fişlerin ' + nFis : '', nHv ? 'ortak havuz ' + nHv : ''].filter(Boolean).join(', ');
+  h += '<div class="note" style="margin-bottom:12px">' + (nGer ? 'Gerçek fiyat: ' + nGer + '/' + R.list.length + ' ürün (' + parca + '). ' + (nGer < R.list.length ? 'Diğerleri tahmini.' : '') : 'Fiyatlar şimdilik tahmini. Fiş okuttukça senin marketinin gerçek fiyatları gelir.') +
+    (nR && S.resmi ? '<div class="tiny mute" style="margin-top:4px">Fiyat verisi: ' + esc(S.resmi.kaynak) + (S.resmi.konum ? ' · ' + esc(S.resmi.konum) : '') + ' · ' + esc(shortDate(S.resmi.guncelleme)) + '</div>' : '') + '</div>';
   // liste
   let aisle = null;
   R.list.forEach((x) => {
@@ -279,14 +292,13 @@ function vListe() {
     const chk = !!S.liste[x.id];
     const parts = x.pick.parts.map((p) => p.label === 'tartılı' ? FS.gram(p.g) : p.n + ' × ' + p.label).join(' + ');
     h += '<div class="item"><button class="check" data-act="lcheck" data-v="' + x.id + '" aria-pressed="' + chk + '" aria-label="' + esc(x.ad) + ' aldım">' + IC.check + '</button><button class="open" data-act="item" data-v="' + x.id + '"><div class="nm' + (chk ? ' done' : '') + '">' + esc(x.ad) + '</div><div class="meta"><span>' + esc(parts) + '</span>' +
-      (x.fromPantry > 1 ? '<span class="tag g">kilerde ' + esc(FS.gram(x.fromPantry)) + '</span>' : '') + (x.campaign ? '<span class="tag w">kampanya</span>' : '') + (x.mevsim ? '<span class="tag g">mevsiminde</span>' : '') +
+      (x.fromPantry > 1 ? '<span class="tag g">kilerde ' + esc(FS.gram(x.fromPantry)) + '</span>' : '') + (srcs[R.list.indexOf(x)].tip !== 'tahmini' ? '<span class="tag g">gerçek fiyat</span>' : '') + (x.mevsim ? '<span class="tag g">mevsiminde</span>' : '') +
       (x.fresh ? '<span class="tag t">' + esc(FS.DAY_NAMES[x.freshDay.getDay()]) + ' taze al</span>' : '') + '</div></button><div class="pr"><b>' + tl(x.pick.cost) + '</b><span>' + esc(MK[x.pick.m].ad) + '</span></div></div>';
   });
   const nChk = R.list.filter((x) => S.liste[x.id]).length;
   h += '<div class="btns" style="margin-top:16px"><button class="btn" data-act="addbought"' + (nChk ? '' : ' disabled') + '>Aldıklarımı kilere ekle (' + nChk + ')</button><button class="btn ghost" data-act="sharelist">Listeyi paylaş</button></div>';
   if (R.pantryOnly.length) h += '<div class="section"><h2>Evde var, alma</h2></div><p class="small mute">' + R.pantryOnly.map((x) => esc(x.ad)).join(' · ') + '</p>';
   if (R.leftoverToPantry.length) h += '<div class="section"><h2>Paketten artacak</h2></div><p class="small mute">' + R.leftoverToPantry.map((x) => esc(x.ad) + ' ' + esc(FS.gram(x.g))).join(' · ') + '. Kilerine eklenir, sonraki menüde önce bunlar kullanılır.</p>';
-  h += '<div class="card plain" style="margin-top:16px"><h3>Online sepete aktar</h3><p class="small mute" style="margin-top:6px">Market anlaşmaları yapıldığında bu liste tek dokunuşla online sepete aktarılacak. Şimdilik listeyi WhatsApp’tan paylaşabilirsin.</p><button class="btn line sm" style="margin-top:10px" disabled>Yakında</button></div>';
   return h;
 }
 
@@ -360,7 +372,7 @@ function vButce() {
   if (S.fiyatKaynak && S.fiyatKaynak.length) {
     h += '<div class="card"><h3>Fişlerinden öğrenilen fiyatlar</h3><div class="scroll"><table class="t" style="margin-top:6px"><thead><tr><th>Ürün</th><th>Market</th><th class="r">kg/L</th></tr></thead><tbody>';
     S.fiyatKaynak.slice(-8).reverse().forEach((x) => { h += '<tr><td>' + esc(ING[x.ing] ? ING[x.ing].ad : x.ing) + '</td><td>' + esc(MK[x.m] ? MK[x.m].ad : x.m) + '</td><td class="r">' + tl(x.perKg) + '</td></tr>'; });
-    h += '</tbody></table></div><p class="tiny mute" style="margin-top:6px">Menü ve liste bu fiyatlarla hesaplanır. Öğrenilen fiyatlar yalnızca bu telefonda kalır.</p></div>';
+    h += '</tbody></table></div><p class="tiny mute" style="margin-top:6px">Menü ve liste bu fiyatlarla hesaplanır. ' + (S.havuz && S.havuz.onay === true ? 'Ortak fiyat havuzuna da gönderilir (adın ve fişin olmadan).' : 'Yalnızca bu telefonda kalır.') + '</p></div>';
   }
   // kilo
   const T = FS.targets(S.profil);
@@ -443,8 +455,9 @@ function sItem(id) {
   const R = restRep(); const x = R.list.find((y) => y.id === id); if (!x) return;
   let h = shead(esc(x.ad), 'Alınacak ' + esc(FS.qty(id, x.toBuy, { short: false })) + (x.fromPantry > 1 ? ' · kilerde ' + esc(FS.gram(x.fromPantry)) + ' var' : ''));
   h += '<div class="scroll"><table class="t"><thead><tr><th>Market</th><th>Paket</th><th class="r">Tutar</th></tr></thead><tbody>';
-  const rows = D.MARKETS.map((m) => ({ m, c: FS.coverCost(FS.packPrices(id, m.id, S.fiyatlar), x.toBuy) })).sort((a, b) => (a.c ? a.c.cost : 1e9) - (b.c ? b.c.cost : 1e9));
-  rows.forEach(({ m, c }) => { const sel = S.marketler.includes(m.id); h += '<tr' + (x.pick.m === m.id ? ' style="background:var(--greenSoft)"' : '') + '><td>' + esc(m.ad) + (sel ? '' : ' <span class="tiny mute">(seçili değil)</span>') + (FS.campaignFor(id, m.id) ? ' <span class="tag w">%' + Math.round(FS.campaignFor(id, m.id) * 100) + '</span>' : '') + '</td><td>' + (c ? esc(c.parts.map((p) => p.label === 'tartılı' ? FS.gram(p.g) : p.n + '×' + p.label).join('+')) : '<span class="mute">satılmıyor</span>') + '</td><td class="r">' + (c ? tl(c.cost) : '—') + '</td></tr>'; });
+  const ovr = FS.priceOverrides(S);
+  const rows = D.MARKETS.map((m) => ({ m, c: FS.coverCost(FS.packPrices(id, m.id, ovr), x.toBuy) })).sort((a, b) => (a.c ? a.c.cost : 1e9) - (b.c ? b.c.cost : 1e9));
+  rows.forEach(({ m, c }) => { const sel = S.marketler.includes(m.id); h += '<tr' + (x.pick.m === m.id ? ' style="background:var(--greenSoft)"' : '') + '><td>' + esc(m.ad) + (sel ? '' : ' <span class="tiny mute">(seçili değil)</span>') + '<div class="tiny mute">' + esc(kaynakEtiket(FS.priceSource(S, id, m.id))) + '</div>' + (FS.campaignFor(id, m.id) ? ' <span class="tag w">%' + Math.round(FS.campaignFor(id, m.id) * 100) + '</span>' : '') + '</td><td>' + (c ? esc(c.parts.map((p) => p.label === 'tartılı' ? FS.gram(p.g) : p.n + '×' + p.label).join('+')) : '<span class="mute">satılmıyor</span>') + '</td><td class="r">' + (c ? tl(c.cost) : '—') + '</td></tr>'; });
   h += '</tbody></table></div>';
   if (x.leftover > 1) h += '<p class="small mute" style="margin-top:10px">Paketten ' + esc(FS.gram(x.leftover)) + ' artar' + (ING[id].tazelik > 7 ? ', kilerine eklenir.' : '; ' + ING[id].tazelik + ' gün içinde tüketmek ya da dondurmak gerekir.') + '</p>';
   if (x.fresh) h += '<div class="note">Bu ürün ' + ING[id].tazelik + ' günde bozulur ve menünün ikinci yarısında da kullanılıyor. Hafta ortası ' + esc(FS.DAY_NAMES[x.freshDay.getDay()]) + ' günü taze al ya da alır almaz porsiyonlayıp dondur.</div>';
@@ -544,20 +557,68 @@ function drawReview() {
 }
 function confirmReceipt() {
   const p = pendingReceipt; if (!p) return;
-  const kalemler = []; let learned = 0, added = 0;
+  const kalemler = []; let learned = 0, added = 0; const dogrulanan = [];
   p.lines.filter((l) => l.on).forEach((l) => {
     kalemler.push({ ad: l.ad, ingId: l.ingId, g: l.g, tutar: l.tutar });
     if (l.ingId && l.g > 0) {
       FS.addToPantry(S, l.ingId, l.g, p.tarih); added++;
       if (p.market !== 'diger' && l.tutar > 0) {
         const perKg = l.tutar / l.g * 1000; const ref = FS.unitPrice(l.ingId, D.MARKETS.map((m) => m.id)) * 1000;
-        if (perKg > ref * 0.4 && perKg < ref * 2.5) { S.fiyatlar[l.ingId] = S.fiyatlar[l.ingId] || {}; S.fiyatlar[l.ingId][p.market] = Math.round(perKg * 100) / 100; S.fiyatKaynak.push({ ing: l.ingId, m: p.market, perKg: Math.round(perKg * 100) / 100, t: p.tarih }); learned++; }
+        if (perKg > ref * 0.4 && perKg < ref * 2.5) { S.fiyatlar[l.ingId] = S.fiyatlar[l.ingId] || {}; S.fiyatlar[l.ingId][p.market] = Math.round(perKg * 100) / 100; S.fiyatKaynak.push({ ing: l.ingId, m: p.market, perKg: Math.round(perKg * 100) / 100, t: p.tarih }); learned++; dogrulanan.push({ ingId: l.ingId, g: l.g, tutar: l.tutar }); }
       }
     }
   });
   S.fisler.push({ id: 'f' + Date.now(), market: p.market, tarih: p.tarih, toplam: Math.round(kalemler.reduce((s, k) => s + k.tutar, 0) * 100) / 100, kalemler, ai: p.ai, ocr: p.ocr, ornek: p.ornek });
   pendingReceipt = null; save(); closeSheet(); render();
   toast(added + ' ürün kilere eklendi · ' + learned + ' fiyat güncellendi · liste yeniden hesaplandı');
+  // ortak havuz: yalnızca gerçek fişler (örnek fiş değil), bilinen market ve doğrulanan fiyatlar
+  if (!p.ornek && MK[p.market] && dogrulanan.length && window.FSHAVUZ && FSHAVUZ.acik()) {
+    const hv = FSHAVUZ.durum(S);
+    if (hv.onay === true) { FSHAVUZ.kuyrugaEkle(S, p.market, p.tarih, dogrulanan); save(); havuzSync(true); }
+    else if (hv.onay === null) { havuzBekleyen = { market: p.market, tarih: p.tarih, kalemler: dogrulanan }; setTimeout(sHavuzOnay, 900); }
+  }
+}
+
+// ---------- ortak fiyat havuzu ----------
+function sHavuzOnay() {
+  const n = havuzBekleyen ? havuzBekleyen.kalemler.length : 0;
+  let h = shead('Fiyatları paylaşalım mı?', 'Ortak fiyat havuzu');
+  h += '<p class="small">' + (n ? 'Bu fişteki ' + n + ' ürünün fiyatını' : 'Okuttuğun fişlerdeki fiyatları') + ' ortak havuza gönderirsen herkesin menüsü ve listesi tahmini değil, gerçek kasa fiyatlarıyla hesaplanır. Ortak fiyatları görmek için paylaşman gerekmez.</p>';
+  h += '<div class="card" style="margin-top:12px"><h3>Gönderilenler</h3><p class="small" style="margin-top:6px">Market (ör. BİM), ürün türü (ör. yumurta), gram, tutar, fiş tarihi ve bu telefona özel rastgele bir kod. Kod adınla ya da numaranla bağlantılı değil; aynı fişin iki kez sayılmaması için var.</p></div>';
+  h += '<div class="card" style="margin-top:10px"><h3>Gönderilmeyenler</h3><p class="small" style="margin-top:6px">Fişin fotoğrafı ve metni, adın, konumun, kart bilgin, kilon, sağlık ve profil bilgilerin.</p></div>';
+  h += '<p class="tiny mute" style="margin-top:10px">İstediğin zaman Ayarlar’dan kapatabilirsin. Gönderilen fiyatlar 180 gün sonra silinir. Ayrıntılar <a href="gizlilik.html" target="_blank" rel="noopener" style="color:var(--green)">gizlilik politikasında</a>.</p>';
+  h += '<div class="btns"><button class="btn" data-act="havuzevet">Paylaş</button><button class="btn line" data-act="havuzhayir">Şimdi değil</button></div>';
+  openSheet(h);
+}
+function havuzSync(zorla) {
+  if (!window.FSHAVUZ || !FSHAVUZ.acik() || !S || !S.onboarded) return;
+  FSHAVUZ.durum(S);
+  FSHAVUZ.gonder(S).then((r) => { if (r.n) save(); return FSHAVUZ.cek(S, zorla || r.n > 0); })
+    .then((ok) => { if (ok) { save(); if ($('#sheet').hidden) render(); } }).catch(() => { /* sonra yeniden denenir */ });
+}
+// Market Fiyatı (TÜBİTAK) verisi: GitHub'daki günlük iş fiyatlar.json'u yazar; burada okunur
+let resmiSon = 0;
+function resmiYukle(sessiz) {
+  if (!S || window.claude || !/^https?:$/.test(location.protocol) || Date.now() - resmiSon < 30 * 60 * 1000) return Promise.resolve(false);
+  resmiSon = Date.now();
+  return fetch('fiyatlar.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).then((j) => {
+    if (!j || !j.fiyat || typeof j.fiyat !== 'object' || !/^\d{4}-\d\d-\d\d$/.test(j.guncelleme || '')) return false;
+    if (S.resmi && S.resmi.guncelleme === j.guncelleme && S.resmi.konum === String(j.konum || '').slice(0, 40)) return false;
+    const f = {};
+    for (const id in j.fiyat) {
+      if (!ING[id] || !j.fiyat[id] || typeof j.fiyat[id] !== 'object') continue;
+      for (const m in j.fiyat[id]) { if (!MK[m]) continue; const v = j.fiyat[id][m]; const kg = Number(v && v.kg); if (kg > 0 && kg < 100000) (f[id] = f[id] || {})[m] = { kg: Math.round(kg * 100) / 100, urun: String((v && v.urun) || '').slice(0, 80) }; }
+    }
+    S.resmi = { kaynak: String(j.kaynak || 'Market Fiyatı').slice(0, 120), guncelleme: j.guncelleme, konum: String(j.konum || '').slice(0, 40), fiyat: f };
+    save(); if (!sessiz && $('#sheet').hidden) render();
+    return true;
+  }).catch(() => false);
+}
+function kaynakEtiket(src) {
+  if (src.tip === 'resmi') return 'Market Fiyatı · ' + shortDate(src.son) + (src.urun ? ' · ' + src.urun : '');
+  if (src.tip === 'fis') return 'senin fişin';
+  if (src.tip === 'havuz') return 'ortak havuz · ' + src.fis + ' fiş';
+  return 'tahmini';
 }
 
 // ---------- kiler ----------
@@ -610,7 +671,13 @@ function sSettings() {
   h += '<div class="grid3"><label class="f"><span>Çay (bardak/gün)</span><input class="in" id="s_cay" type="number" min="0" max="20" value="' + (t.cay || 0) + '"></label><label class="f"><span>Bardak başı şeker</span><input class="in" id="s_sek" type="number" min="0" max="5" value="' + (t.seker || 0) + '"></label><label class="f"><span>İçme suyu</span>' + sel('s_su', [['musluk', 'Arıtma'], ['pet', '5 L pet'], ['damacana', 'Damacana']], t.su) + '</label></div>';
   h += '<label class="f"><span>Hafta içi en fazla pişirme süresi</span>' + sel('s_dk', [[0, 'Sınır yok'], [20, '20 dakika'], [30, '30 dakika'], [45, '45 dakika']], t.maxDakika || 0) + '</label>';
   h += '<div class="btns"><button class="btn block" data-act="setsave">Kaydet ve menüyü yenile</button></div>';
-  h += '<h3 style="margin-top:22px">Veri ve gizlilik</h3><p class="small mute" style="margin-top:6px">Kilo, boy ve sağlık bilgilerin KVKK’ya göre özel nitelikli kişisel veridir. FitSepet bunları yalnızca bu telefonda saklar; hesap yok, sunucuya gönderim yok. Fiş fotoğrafı da telefonda okunur. Telefon değiştirirken yedeği indirip yeni telefonda geri yükle.</p>';
+  if (window.FSHAVUZ && FSHAVUZ.acik()) {
+    const o = FSHAVUZ.ozet(S);
+    h += '<h3 style="margin-top:22px">Ortak fiyat havuzu</h3><p class="small mute" style="margin-top:6px">' + (o.fiyat ? 'Havuzda ' + o.fiyat + ' ürün-market fiyatı var (' + o.fis + ' fiş)' + (o.cekildi ? ', son güncelleme ' + esc(new Date(o.cekildi).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })) : '') + '.' : 'Havuzda henüz fiyat yok.') + ' ' + (o.onay === true ? 'Fişlerindeki fiyatlar paylaşılıyor; şimdiye kadar ' + o.gonderilen + ' fiyat gönderdin' + (o.bekleyen ? ', ' + o.bekleyen + ' tanesi internet bekliyor' : '') + '.' : 'Fişlerindeki fiyatlar paylaşılmıyor.') + '</p>';
+    h += '<div class="btns"><button class="btn line sm" data-act="' + (o.onay === true ? 'havuzkapat' : 'havuzac') + '">' + (o.onay === true ? 'Paylaşımı kapat' : 'Fiyatlarımı paylaş') + '</button><button class="btn line sm" data-act="havuzcek">Fiyatları şimdi güncelle</button></div>';
+    if (S.havuz && S.havuz.cihaz) h += '<p class="tiny mute" style="margin-top:6px">Telefon kodun: ' + esc(S.havuz.cihaz.slice(0, 8)) + '. Gönderdiğin fiyatların silinmesini istersen bu kodla bize yaz.</p>';
+  }
+  h += '<h3 style="margin-top:22px">Veri ve gizlilik</h3><p class="small mute" style="margin-top:6px">Kilo, boy ve sağlık bilgilerin KVKK’ya göre özel nitelikli kişisel veridir. FitSepet bunları yalnızca bu telefonda saklar; hesap yok. Fiş fotoğrafı da telefonda okunur. Sunucuya giden tek şey, izin verirsen fişlerindeki ürün fiyatlarıdır (adın ve fişin olmadan). Telefon değiştirirken yedeği indirip yeni telefonda geri yükle.</p>';
   h += '<div class="btns"><button class="btn line sm" data-act="backup">Yedeği indir</button><label class="btn line sm" for="restoreFile">Yedekten geri yükle<input id="restoreFile" class="sr" type="file" accept="application/json,.json"></label><button class="btn line sm" data-act="demo">Örnek profili yükle</button><button class="btn tomato sm" data-act="wipe">Tüm verimi sil</button></div>';
   h += '<p class="tiny mute" style="margin-top:14px">FitSepet · sürüm ' + SURUM + ' (' + SURUM_TARIH + ') · <a href="gizlilik.html" target="_blank" rel="noopener" style="color:var(--green)">Gizlilik politikası</a></p>';
   openSheet(h);
@@ -809,6 +876,11 @@ document.addEventListener('click', (e) => {
     case 'wadd': sWeight(); break;
     case 'wsave': { const kg = +$('#wkg').value; if (kg > 25 && kg < 300) { S.kilo = (S.kilo || []).filter((x) => x.t !== todayISO()); S.kilo.push({ t: todayISO(), kg }); S.profil.kilo = kg; save(); closeSheet(); render(); toast('Kaydedildi. Hedeflerin yeni kilona göre güncellendi.'); } break; }
     case 'diyet': sDiet(); break;
+    case 'havuzevet': { const hv = FSHAVUZ.durum(S); hv.onay = true; let n = 0; if (havuzBekleyen) { n = FSHAVUZ.kuyrugaEkle(S, havuzBekleyen.market, havuzBekleyen.tarih, havuzBekleyen.kalemler); havuzBekleyen = null; } save(); closeSheet(); toast(n ? 'Teşekkürler, ' + n + ' fiyat ortak havuza gidiyor' : 'Fiyat paylaşımı açıldı'); havuzSync(true); break; }
+    case 'havuzhayir': { FSHAVUZ.durum(S).onay = false; havuzBekleyen = null; save(); closeSheet(); toast('Fiyatların yalnızca bu telefonda kalacak'); break; }
+    case 'havuzac': { havuzBekleyen = null; sHavuzOnay(); break; }
+    case 'havuzkapat': { const hv = FSHAVUZ.durum(S); hv.onay = false; hv.kuyruk = []; save(); toast('Fiyat paylaşımı kapatıldı'); sSettings(); break; }
+    case 'havuzcek': { if (navigator.onLine === false) { toast('İnternet yok'); break; } toast('Fiyatlar güncelleniyor…'); FSHAVUZ.gonder(S).then(() => FSHAVUZ.cek(S, true)).then((ok) => { save(); toast(ok ? 'Ortak fiyatlar güncellendi' : 'Şu an güncellenemedi, sonra tekrar dene'); if (!$('#sheet').hidden) sSettings(); render(); }); break; }
     case 'diyetok': { const t = dietText($('#dnot').value.trim().slice(0, 500)); if (navigator.share) navigator.share({ title: 'FitSepet planım', text: t }).catch(() => {}); else navigator.clipboard.writeText(t).then(() => toast('Plan panoya kopyalandı'), () => toast('Paylaşılamadı')); break; }
     case 'diyetkopya': { const t = dietText($('#dnot').value.trim().slice(0, 500)); navigator.clipboard.writeText(t).then(() => toast('Plan panoya kopyalandı'), () => toast('Kopyalanamadı')); break; }
     case 'export': { navigator.clipboard.writeText(JSON.stringify(S, null, 1)).then(() => toast('Verin JSON olarak panoya kopyalandı'), () => toast('Kopyalanamadı')); break; }
@@ -865,9 +937,11 @@ function start(data) {
   ['tamam', 'su', 'liste', 'fiyatlar', 'kiler'].forEach((k) => { if (!S[k] || typeof S[k] !== 'object') S[k] = {}; });
   ['fiyatKaynak', 'fisler', 'kilo'].forEach((k) => { if (!Array.isArray(S[k])) S[k] = []; });
   S.tercih = S.tercih || {}; S.hane = S.hane && S.hane.length ? S.hane : [S.profil]; S.hane[0] = S.profil;
+  if (window.FSHAVUZ) FSHAVUZ.durum(S);
   if (!S.plan) { genPlan(() => render()); return; }
-  ver++; render();
+  ver++; render(); setTimeout(havuzSync, 1500); setTimeout(() => resmiYukle(false), 300);
 }
+window.addEventListener('online', () => havuzSync());
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; if (S && S.plan && tab === 'bugun') render(); });
 if ('serviceWorker' in navigator && window.self === window.top && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
   navigator.serviceWorker.register('sw.js').then((reg) => {

@@ -4,9 +4,9 @@
  * - Yazı tipleri ve fiş okuma motoru (jsDelivr) ilk kullanımda önbelleğe alınır.
  * Yeni sürüm yayınlarken yalnızca SURUM'u artır.
  */
-const SURUM = 'fitsepet-1.0.1';
+const SURUM = 'fitsepet-1.1.1';
 const RUNTIME = 'fitsepet-runtime-1';
-const SHELL = ['./', 'index.html', 'app.js', 'engine.js', 'data.js', 'ocr.js', 'manifest.webmanifest', 'gizlilik.html',
+const SHELL = ['./', 'index.html', 'app.js', 'engine.js', 'ayar.js', 'data.js', 'ocr.js', 'havuz.js', 'manifest.webmanifest', 'gizlilik.html',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/favicon-64.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
@@ -27,6 +27,13 @@ self.addEventListener('fetch', (e) => {
   if (req.mode === 'navigate') {
     e.respondWith(fetch(req).then((res) => { const copy = res.clone(); caches.open(SURUM).then((c) => c.put('index.html', copy)); return res; })
       .catch(() => caches.match('index.html')));
+    return;
+  }
+
+  // Günlük fiyat dosyası: önce ağ (yeni fiyat hemen gelsin), internet yoksa son kopya
+  if (url.origin === self.location.origin && url.pathname.endsWith('/fiyatlar.json')) {
+    e.respondWith(fetch(req).then((res) => { if (res.ok) { const copy = res.clone(); caches.open(RUNTIME).then((c) => c.put(req, copy)); } return res; })
+      .catch(() => caches.match(req)));
     return;
   }
 

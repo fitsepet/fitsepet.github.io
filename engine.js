@@ -97,6 +97,39 @@
     });
     return { loose: false, packs, campaign: camp < 1 };
   }
+  // Gerçek fiyat katmanı: kendi fişlerin (state.fiyatlar + fiyatKaynak tarihleri) ve ortak havuz (state.havuz.fiyat).
+  // Aynı ürün-market için hangisi daha yeniyse o kullanılır; eşitlikte kendi fişin. Havuz fiyatı 45 günden eskiyse kullanılmaz.
+  function isoGunOnce(n, now) { const d = now ? new Date(now) : new Date(); d.setDate(d.getDate() - n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function ownDates(state) {
+    const t = {}; for (const k of (state.fiyatKaynak || [])) { const key = k.ing + '|' + k.m; if (!t[key] || String(k.t) > t[key]) t[key] = String(k.t || ''); } return t;
+  }
+  // Aday fiyatlar: senin fişin, Market Fiyatı (TÜBİTAK, 14 günden yeni), ortak havuz (45 günden yeni). En yenisi kazanır;
+  // aynı gün içinde öncelik: senin fişin > Market Fiyatı > ortak havuz.
+  function bestPrice(state, id, m, now, od) {
+    const c = [];
+    const o = state.fiyatlar && state.fiyatlar[id] && state.fiyatlar[id][m];
+    if (o > 0) c.push({ tip: 'fis', kg: o, son: (od || ownDates(state))[id + '|' + m] || '', s: 3 });
+    const rs = state.resmi; const r = rs && rs.fiyat && rs.fiyat[id] && rs.fiyat[id][m];
+    if (r && r.kg > 0 && String(rs.guncelleme) >= isoGunOnce(14, now)) c.push({ tip: 'resmi', kg: r.kg, son: String(rs.guncelleme), urun: r.urun || '', s: 2 });
+    const h = state.havuz && state.havuz.fiyat && state.havuz.fiyat[id] && state.havuz.fiyat[id][m];
+    if (h && h.kg > 0 && String(h.son) >= isoGunOnce(45, now)) c.push({ tip: 'havuz', kg: h.kg, son: String(h.son), fis: h.fis || 1, cihaz: h.cihaz || 1, s: 1 });
+    if (!c.length) return null;
+    c.sort((a, b) => (a.son < b.son ? 1 : a.son > b.son ? -1 : b.s - a.s));
+    return c[0];
+  }
+  function priceOverrides(state, now) {
+    const od = ownDates(state); const out = {};
+    const srcs = [state.fiyatlar || {}, (state.resmi && state.resmi.fiyat) || {}, (state.havuz && state.havuz.fiyat) || {}];
+    const ids = new Set(); srcs.forEach((x) => Object.keys(x).forEach((k) => ids.add(k)));
+    for (const id of ids) {
+      if (!ING[id]) continue;
+      const ms = new Set(); srcs.forEach((x) => Object.keys(x[id] || {}).forEach((k) => ms.add(k)));
+      for (const m of ms) { if (!MK[m]) continue; const b = bestPrice(state, id, m, now, od); if (b) { out[id] = out[id] || {}; out[id][m] = b.kg; } }
+    }
+    return out;
+  }
+  function priceSource(state, id, m, now) { return bestPrice(state, id, m, now) || { tip: 'tahmini' }; }
+
   // q gramı karşılayan en ucuz paket kombinasyonu
   function coverCost(pp, q) {
     if (!pp) return null;
@@ -248,7 +281,7 @@
     const target = hh.primary.t.kcal, ptarget = hh.primary.t.protein;
     const slots = slotsFor(target);
     const cand = {}; slots.forEach((s) => { cand[s] = candidates(s, prefs); });
-    const ov = state.fiyatlar || null;
+    const ov = priceOverrides(state);
     // tarif başına vektör (gram), besin
     const recVec = {}; const recNut = {};
     D.RECIPES.forEach((r) => {
@@ -578,7 +611,7 @@
 
   const api = { D, ING, REC, MK, ACT, SLOT_NAMES, DAY_NAMES, DAY_SHORT, MONTHS, OLIVE_ESSENTIAL,
     targets, bmiOf, household, makeContext, evaluate, optimize, optimizeIter, report, minBudget, alternatives, cookable, consume, addToPantry,
-    packPrices, coverCost, unitPrice, campaignFor, available, matchLine, isNonFood, norm, recipeNutrition, ingredientsOf, eligible,
+    packPrices, coverCost, unitPrice, campaignFor, available, priceOverrides, priceSource, matchLine, isNonFood, norm, recipeNutrition, ingredientsOf, eligible,
     tl, tl0, qty, gram, frac, addDays, dayLabel, dateLong, hash, rng };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.FS = api;

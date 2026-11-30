@@ -1,8 +1,9 @@
 /* FitSepet veri paketi v1 — Kasım 2026
  * Besin değerleri: 100 g yenebilir kısım için yaklaşık değerler (USDA FoodData Central / TürKomp ile uyumlu
  * aralıklar). Canlıya çıkmadan önce TürKomp (turkomp.tarimorman.gov.tr) ile tek tek doğrulanacak.
- * Fiyatlar: Kasım 2026 market seviyelerine göre ayarlanmış DEMO taban fiyatlardır (TL, normal etiket).
- * Market fiyatları = taban × market katsayısı × ürün bazlı sapma. Gerçek veri bağlanınca bu dosya değişir.
+ * Fiyatlar: Kasım 2026 market seviyelerine göre ayarlanmış TAHMİNİ taban fiyatlardır (TL, normal etiket).
+ * Market fiyatları = taban × market katsayısı × ürün bazlı sapma. Gerçek fişlerden gelen fiyatlar
+ * (kullanıcının kendi fişleri ve ortak fiyat havuzu) bunların yerine geçer; bkz. engine.priceOverrides.
  */
 (function (root) {
   'use strict';
@@ -326,21 +327,8 @@
       m: [['lor', 100], ['armut', 120], ['bal', 5]], a: ['Loru kaseye al, armut dilimleri ve balla servis et.'] }
   ];
 
-  /* Bu haftanın örnek kampanyaları (aktüel katalog akışı burada olacak) */
-  const CAMPAIGNS = {
-    gecerlilik: '27 Kasım – 3 Aralık 2026',
-    liste: [
-      { market: 'a101', ing: 'tavukbut', indirim: 0.18 },
-      { market: 'bim', ing: 'yogurt', indirim: 0.12 },
-      { market: 'sok', ing: 'mandalina', indirim: 0.2 },
-      { market: 'migros', ing: 'hamsi', indirim: 0.25 },
-      { market: 'carrefour', ing: 'zeytinyagi', indirim: 0.22 },
-      { market: 'tarim', ing: 'kmercimek', indirim: 0.15 },
-      { market: 'hakmar', ing: 'yumurta', indirim: 0.12 },
-      { market: 'bim', ing: 'tavukgogus', indirim: 0.1 },
-      { market: 'a101', ing: 'kasar', indirim: 0.15 }
-    ]
-  };
+  /* Kampanyalar: gerçek aktüel verisi bağlanana kadar boş. Uydurma kampanya gösterilmez. */
+  const CAMPAIGNS = { gecerlilik: '', liste: [] };
 
   const TAGS = {
     vegan: 'Vegan', vejetaryen: 'Vejetaryen', ekonomik: 'Ekonomik', yuksekprotein: 'Yüksek protein',
