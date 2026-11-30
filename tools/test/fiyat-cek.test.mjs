@@ -27,6 +27,16 @@ test('eşleşme ve elemeler', () => {
   assert.ok(eslesir('Nar kg', E.nar));
   assert.ok(eslesir('Duru Kırmızı Mercimek 1 kg', E.kmercimek));
   assert.ok(!eslesir('Kırmızı Mercimek Çorbası 70 g', E.kmercimek));
+  assert.ok(eslesir('Dana Bonfile kg', E.bonfile));
+  assert.ok(!eslesir('Piliç But Bonfile kg', E.bonfile));
+  assert.ok(eslesir('Bağdat Tatlı Toz Kırmızı Biber 80 g', E.tozbiber));
+  assert.ok(!eslesir('Bağdat Toz Karabiber 50 g', E.tozbiber));
+  assert.ok(eslesir('Kikkoman Soya Sosu 250 ml', E.soyasosu));
+  assert.ok(!eslesir('Soya Fasulyesi 500 g', E.soyasosu));
+  assert.ok(eslesir('Kuzu Pirzola kg', E.kuzupirzola));
+  assert.ok(!eslesir('Hindi Göğüs Füme 100 g', E.hindigogus));
+  assert.ok(eslesir('Tat Biber Salçası Tatlı 650 g', E.bibersalca));
+  assert.ok(!eslesir('Tat Domates Salçası 830 g', E.bibersalca));
 });
 test('birim fiyat ve miktar', () => {
   assert.equal(birimFiyattan('38,50 ₺/lt', E.sut), 38.5);

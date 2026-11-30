@@ -1,78 +1,2079 @@
 {
-  "_aciklama": "FitSepet malzemesi -> Market Fiyatı araması. icer: her grup için ürün adında en az biri geçmeli; haric: biri geçerse elenir; kelime: true ise icer tam kelime olarak aranır; adetG: 'adet' fiyatı için bir adedin gramı; yogunluk: litre fiyatını kg'a çevirmek için (g/ml).",
-  "patates":      { "ara": "patates", "icer": [["patates"]], "haric": ["cips", "kizartma", "dondurulmus", "pure", "baharat", "tatli patates", "elma dilim"] },
-  "sogan":        { "ara": "kuru soğan", "icer": [["sogan"]], "haric": ["yesil", "taze sogan", "halka", "cips", "toz", "mor sogan", "arpacik"] },
-  "domates":      { "ara": "domates", "icer": [["domates"]], "haric": ["salca", "kurutulmus", "konserve", "sos", "ketcap", "rendesi", "cherry", "kokteyl", "pure", "suyu", "dograma", "corba"] },
-  "salatalik":    { "ara": "salatalık", "icer": [["salatalik"]], "haric": ["tursu", "konserve", "kornison"] },
-  "sivribiber":   { "ara": "sivri biber", "icer": [["sivri"]], "haric": ["tursu", "kurutulmus", "konserve", "salca"] },
-  "kapya":        { "ara": "kapya biber", "icer": [["kapya"]], "haric": ["kozlenmis", "tursu", "konserve", "salca", "sos"] },
-  "havuc":        { "ara": "havuç", "icer": [["havuc"]], "haric": ["suyu", "konserve", "tursu", "bebek", "rendesi", "bezelye"] },
-  "kabak":        { "ara": "kabak", "icer": [["kabak"]], "haric": ["cekirdek", "bal kabagi", "helva", "tatli", "dondurulmus"] },
-  "ispanak":      { "ara": "ıspanak", "icer": [["ispanak"]], "haric": ["dondurulmus", "borek", "pure", "makarna"] },
-  "pirasa":       { "ara": "pırasa", "icer": [["pirasa"]], "haric": ["dondurulmus"] },
-  "lahana":       { "ara": "beyaz lahana", "icer": [["lahana"]], "haric": ["kirmizi", "mor", "tursu", "bruksel", "sarma", "kara lahana"] },
-  "karnabahar":   { "ara": "karnabahar", "icer": [["karnabahar"]], "haric": ["dondurulmus"] },
-  "brokoli":      { "ara": "brokoli", "icer": [["brokoli"]], "haric": ["dondurulmus"] },
-  "marul":        { "ara": "marul", "icer": [["marul"]], "haric": ["karisik", "salata karisim", "roka"], "adetG": 400 },
-  "maydanoz":     { "ara": "maydanoz", "icer": [["maydanoz"]], "haric": ["kuru", "kurutulmus"], "adetG": 80 },
-  "dereotu":      { "ara": "dereotu", "icer": [["dereotu"]], "haric": ["kuru", "kurutulmus"], "adetG": 80 },
-  "mantar":       { "ara": "kültür mantarı", "icer": [["mantar"]], "haric": ["konserve", "istiridye", "shiitake", "sos", "corba", "pizza", "kurutulmus"] },
-  "sarimsak":     { "ara": "sarımsak", "icer": [["sarimsak"]], "haric": ["toz", "granul", "sos", "tursu", "ezmesi", "yag", "puresi"] },
-  "limon":        { "ara": "limon", "icer": [["limon"]], "haric": ["suyu", "sosu", "tuzu", "kabugu", "aroma", "kolonya", "cay", "soda", "gazoz", "limonata", "sos", "sabun", "deterjan", "bulasik", "sakiz", "sekeri"] },
-  "elma":         { "ara": "elma", "icer": [["elma"]], "haric": ["suyu", "cips", "kuru", "sirke", "cay", "pure", "aroma", "tatli", "sos", "kurusu", "nektar", "sampuan", "dilim patates"] },
-  "portakal":     { "ara": "portakal", "icer": [["portakal"]], "haric": ["suyu", "nektar", "aroma", "recel", "kabugu", "cay", "gazoz", "icecek"] },
-  "mandalina":    { "ara": "mandalina", "icer": [["mandalina"]], "haric": ["suyu", "nektar", "aroma", "cay", "icecek"] },
-  "muz":          { "ara": "muz", "icer": [["muz"]], "kelime": true, "haric": ["aroma", "cips", "kurusu", "sut", "puding", "nektar", "suyu", "aromali"] },
-  "armut":        { "ara": "armut", "icer": [["armut"]], "haric": ["suyu", "nektar", "kurusu", "aroma", "pure"] },
-  "nar":          { "ara": "nar", "icer": [["nar"]], "kelime": true, "haric": ["eksisi", "suyu", "sos", "nektar", "cay", "aroma"] },
-  "tavukgogus":   { "ara": "piliç göğüs fileto", "icer": [["tavuk", "pilic"], ["gogus"]], "haric": ["salam", "sucuk", "doner", "jambon", "fume", "pane", "nugget", "sinitzel", "snitzel", "marine", "haslanmis", "kavurma", "dilimli", "hindi"] },
-  "tavukbut":     { "ara": "piliç but", "icer": [["tavuk", "pilic"], ["but"]], "haric": ["salam", "sucuk", "doner", "pane", "marine", "fume", "kanat", "jambon", "hindi", "izgara", "baharatli"] },
-  "kiyma":        { "ara": "dana kıyma", "icer": [["kiyma"]], "haric": ["tavuk", "pilic", "hindi", "soya", "bitkisel", "kuzu", "kofte", "hazir"] },
-  "kusbasi":      { "ara": "dana kuşbaşı", "icer": [["kusbasi"]], "haric": ["tavuk", "pilic", "hindi", "kuzu", "kavurma", "marine"] },
-  "hamsi":        { "ara": "hamsi", "icer": [["hamsi"]], "haric": ["konserve", "tava", "kurutulmus", "pane"] },
-  "ton":          { "ara": "ton balığı", "icer": [["ton"], ["balik", "baligi"]], "kelime": true, "haric": ["kedi", "mama", "salata", "sos", "makarna", "aci"] },
-  "yumurta":      { "ara": "yumurta", "icer": [["yumurta"]], "haric": ["makarna", "sehriye", "kinder", "cikolata", "oyuncak", "sarisi", "beyazi", "toz", "bildircin", "boya", "kalibi", "eriste", "surpriz"], "adetG": 55 },
-  "sut":          { "ara": "süt", "icer": [["sut"]], "kelime": true, "haric": ["cikolata", "kakao", "muz", "cilek", "sutlu", "sutlac", "bebek", "devam", "keci", "toz", "kahve", "puding", "badem", "yulaf", "soya", "hindistan", "kremasi", "receli", "baharat", "vanilya", "laktozsuz", "protein", "aromali"] },
-  "yogurt":       { "ara": "yoğurt", "icer": [["yogurt"]], "haric": ["suzme", "meyveli", "icecek", "ayran", "kefir", "cips", "toz", "cilek", "seftali", "granola", "bebek", "protein", "aromali", "keci", "laktozsuz", "light"] },
-  "suzme":        { "ara": "süzme yoğurt", "icer": [["suzme"], ["yogurt"]], "haric": ["meyveli", "protein", "cilek", "bal", "granola"] },
-  "beyazpeynir":  { "ara": "beyaz peynir", "icer": [["beyaz peynir"]], "haric": ["keci", "koyun", "lor", "light", "laktozsuz", "salamura yaprak"] },
-  "kasar":        { "ara": "kaşar peyniri", "icer": [["kasar"]], "haric": ["rende", "tost", "borek", "pizza", "eski kasar", "isli", "light"] },
-  "lor":          { "ara": "lor peyniri", "icer": [["lor"]], "kelime": true, "haric": ["tatli", "borek", "color", "kalori"] },
-  "kefir":        { "ara": "kefir", "icer": [["kefir"]], "haric": ["meyveli", "cilek", "aroma", "aromali", "ahududu"] },
-  "tereyagi":     { "ara": "tereyağı", "icer": [["tereyag"]], "haric": ["margarin", "bitkisel", "sos", "aromali", "sarimsakli", "kahvaltilik"] },
-  "ekmek":        { "ara": "ekmek", "icer": [["ekmek"]], "kelime": true, "haric": ["tam", "cavdar", "kepek", "hamburger", "sandvic", "tost", "galeta", "kirinti", "maya", "kizarmis", "lavas", "pide", "yulaf", "glutensiz", "misir", "bazlama", "kek", "tatli", "bugday ruseym"], "adetG": 200 },
-  "tamekmek":     { "ara": "tam buğday ekmeği", "icer": [["tam bugday"], ["ekmek", "ekmegi"]], "haric": ["galeta", "tost", "kraker"], "adetG": 450 },
-  "lavas":        { "ara": "lavaş", "icer": [["lavas"]], "haric": ["tam bugday", "misir", "cips"], "adetG": 60 },
-  "yulaf":        { "ara": "yulaf ezmesi", "icer": [["yulaf"]], "haric": ["sut", "icecek", "bar", "biskuvi", "granola", "musli", "kurabiye", "cikolata", "meyveli", "kakaolu", "bebek"] },
-  "pirinc":       { "ara": "baldo pirinç", "icer": [["pirinc"]], "haric": ["unu", "sut", "patlak", "basmati", "jasmine", "yasemin", "sushi", "risotto", "cips", "kek", "nisasta", "gofret", "sirke", "patlagi", "kraker", "sehriyeli"] },
-  "bulgur":       { "ara": "pilavlık bulgur", "icer": [["bulgur"]], "haric": ["koftelik", "cig kofte", "koftesi", "salata", "esmer", "hazir"] },
-  "makarna":      { "ara": "makarna", "icer": [["makarna", "spagetti", "penne", "burgu", "fiyonk", "kalem", "boncuk"]], "haric": ["sos", "hazir", "kup", "tam bugday", "glutensiz", "noodle", "ramen", "lazanya", "eriste", "mantı", "manti", "bardak", "yumurtali", "nohut", "mercimek", "protein"] },
-  "sehriye":      { "ara": "arpa şehriye", "icer": [["arpa sehriye"]], "haric": ["tel", "tam bugday"] },
-  "kmercimek":    { "ara": "kırmızı mercimek", "icer": [["kirmizi mercimek"]], "haric": ["corba", "cips", "koftesi", "makarna", "unu", "kofte"] },
-  "ymercimek":    { "ara": "yeşil mercimek", "icer": [["yesil mercimek"]], "haric": ["konserve", "haslanmis", "salata", "makarna"] },
-  "nohut":        { "ara": "nohut", "icer": [["nohut"]], "haric": ["konserve", "haslanmis", "leblebi", "unu", "cips", "humus", "haslama", "makarna", "kavrulmus"] },
-  "kfasulye":     { "ara": "kuru fasulye", "icer": [["kuru fasulye"]], "haric": ["konserve", "haslanmis", "pilaki", "hazir"] },
-  "un":           { "ara": "buğday unu", "icer": [["un", "unu"]], "kelime": true, "haric": ["misir", "pirinc", "nohut", "tam bugday", "kepek", "cavdar", "badem", "hindistan", "galeta", "kek", "kurabiye", "pasta", "nisasta", "glutensiz", "mercimek", "yulaf", "hazir", "pizza", "ekmeklik", "borek", "kizartma", "kadayif", "irmik"] },
-  "misirunu":     { "ara": "mısır unu", "icer": [["misir unu"]], "haric": ["nisasta", "glutensiz ekmek", "cips"] },
-  "seker":        { "ara": "toz şeker", "icer": [["toz seker", "tozseker", "kristal seker"]], "haric": ["pudra", "esmer", "kup", "sekersiz", "vanilin", "hindistan"] },
-  "zeytin":       { "ara": "siyah zeytin", "icer": [["zeytin"], ["siyah", "gemlik", "sele", "salamura"]], "haric": ["yagi", "yag", "ezmesi", "pate", "yesil", "dilimli", "kirma", "sos"] },
-  "salca":        { "ara": "domates salçası", "icer": [["salca"], ["domates"]], "haric": ["biber", "sos", "aci", "karisik"] },
-  "bal":          { "ara": "çiçek balı", "icer": [["bal", "bali"]], "kelime": true, "haric": ["kabagi", "balik", "baligi", "tahin", "pekmez", "sut", "cubuk", "lokum", "helva", "krem", "sakiz", "cocuk", "kasar", "badem", "ceviz", "mumu"] },
-  "pekmez":       { "ara": "üzüm pekmezi", "icer": [["pekmez"]], "haric": ["tahin", "harnup", "keciboynuzu", "dut", "elma", "incir", "sekerli"] },
-  "tahin":        { "ara": "tahin", "icer": [["tahin"]], "haric": ["pekmez", "helva", "kakaolu", "bal", "cikolata", "kurabiye"] },
-  "fistikezmesi": { "ara": "fıstık ezmesi", "icer": [["fistik ezmesi"]], "haric": ["kakaolu", "cikolata", "antep", "findik"] },
-  "zeytinyagi":   { "ara": "natürel sızma zeytinyağı", "icer": [["zeytinyag"]], "haric": ["riviera", "pirina", "sabun", "kozmetik", "yaprak", "sos", "tursu", "salam", "sarma", "dolma", "spreyi", "sprey"], "yogunluk": 0.92 },
-  "aycicek":      { "ara": "ayçiçek yağı", "icer": [["aycicek"], ["yag", "yagi"]], "haric": ["cekirdek", "margarin", "kizartma yagi karisim"], "yogunluk": 0.92 },
-  "ceviz":        { "ara": "ceviz içi", "icer": [["ceviz"]], "haric": ["kabuklu", "yag", "lokum", "sucuk", "kurabiye", "helva", "baklava", "pasta", "kek", "cikolata", "bal"] },
-  "badem":        { "ara": "çiğ badem", "icer": [["badem"]], "haric": ["sut", "ezmesi", "unu", "cikolata", "kurabiye", "sekeri", "yag", "kremasi", "aromali", "tuzlu"] },
-  "tuz":          { "ara": "sofra tuzu", "icer": [["tuz", "tuzu"]], "kelime": true, "haric": ["biber", "baharat", "limon", "tuzlu", "tuzsuz", "bulasik", "makine", "himalaya", "yag", "fistik", "kraker", "cips", "kaya", "deniz", "lavanta", "banyo"] },
-  "karabiber":    { "ara": "karabiber", "icer": [["karabiber", "kara biber"]], "haric": ["tuz", "cips", "salam", "pastirma"] },
-  "pulbiber":     { "ara": "pul biber", "icer": [["pul biber"]], "haric": ["cips", "kraker"] },
-  "kimyon":       { "ara": "kimyon", "icer": [["kimyon"]], "haric": ["cay", "yag"] },
-  "nane":         { "ara": "kuru nane", "icer": [["nane"]], "kelime": true, "haric": ["cay", "sakiz", "sekeri", "limon", "ferahlatici", "icecek", "aroma", "dis", "macun", "yag", "likor", "surup"] },
-  "kekik":        { "ara": "kekik", "icer": [["kekik"]], "haric": ["cay", "yag", "suyu", "sabun", "bal"] },
-  "tarcin":       { "ara": "tarçın", "icer": [["tarcin"]], "haric": ["cay", "kurabiye", "aroma", "sakiz", "rulo", "kek", "sakizi"] },
-  "bezelye":      { "ara": "dondurulmuş bezelye", "icer": [["bezelye"]], "haric": ["konserve", "garnitur", "havuc", "kuru", "cips"] },
-  "cay":          { "ara": "siyah çay", "icer": [["cay", "cayi"]], "kelime": true, "haric": ["bitki", "yesil", "ihlamur", "adacayi", "ada", "kupa", "bardak", "demlik", "kasik", "ice", "soguk", "meyve", "form", "aroma", "aromali", "limon", "nane", "kusburnu", "papatya", "rezene", "poset", "suzen", "tiryaki bardak", "kahve", "beyaz cay", "earl grey", "hibiskus"] },
-  "su":           { "ara": "içme suyu 5 lt", "icer": [["kaynak suyu", "icme suyu", "dogal su", "su"]], "kelime": true, "haric": ["maden", "soda", "aromali", "portakal", "elma", "visne", "seftali", "kayisi", "karisik", "meyve", "limon", "nar", "domates", "sirke", "havuc", "sut", "gazli", "cam", "0.33", "0,33", "0.5", "0,5", "330", "500 ml", "250"] }
+ "_aciklama": "FitSepet malzemesi -> Market Fiyatı araması. icer: her grup için ürün adında en az biri geçmeli; haric: biri geçerse elenir; kelime: true ise icer tam kelime olarak aranır; adetG: 'adet' fiyatı için bir adedin gramı; yogunluk: litre fiyatını kg'a çevirmek için (g/ml).",
+ "patates": {
+  "ara": "patates",
+  "icer": [
+   [
+    "patates"
+   ]
+  ],
+  "haric": [
+   "cips",
+   "kizartma",
+   "dondurulmus",
+   "pure",
+   "baharat",
+   "tatli patates",
+   "elma dilim"
+  ]
+ },
+ "sogan": {
+  "ara": "kuru soğan",
+  "icer": [
+   [
+    "sogan"
+   ]
+  ],
+  "haric": [
+   "yesil",
+   "taze sogan",
+   "halka",
+   "cips",
+   "toz",
+   "mor sogan",
+   "arpacik"
+  ]
+ },
+ "domates": {
+  "ara": "domates",
+  "icer": [
+   [
+    "domates"
+   ]
+  ],
+  "haric": [
+   "salca",
+   "kurutulmus",
+   "konserve",
+   "sos",
+   "ketcap",
+   "rendesi",
+   "cherry",
+   "kokteyl",
+   "pure",
+   "suyu",
+   "dograma",
+   "corba"
+  ]
+ },
+ "salatalik": {
+  "ara": "salatalık",
+  "icer": [
+   [
+    "salatalik"
+   ]
+  ],
+  "haric": [
+   "tursu",
+   "konserve",
+   "kornison"
+  ]
+ },
+ "sivribiber": {
+  "ara": "sivri biber",
+  "icer": [
+   [
+    "sivri"
+   ]
+  ],
+  "haric": [
+   "tursu",
+   "kurutulmus",
+   "konserve",
+   "salca"
+  ]
+ },
+ "kapya": {
+  "ara": "kapya biber",
+  "icer": [
+   [
+    "kapya"
+   ]
+  ],
+  "haric": [
+   "kozlenmis",
+   "tursu",
+   "konserve",
+   "salca",
+   "sos"
+  ]
+ },
+ "havuc": {
+  "ara": "havuç",
+  "icer": [
+   [
+    "havuc"
+   ]
+  ],
+  "haric": [
+   "suyu",
+   "konserve",
+   "tursu",
+   "bebek",
+   "rendesi",
+   "bezelye"
+  ]
+ },
+ "kabak": {
+  "ara": "kabak",
+  "icer": [
+   [
+    "kabak"
+   ]
+  ],
+  "haric": [
+   "cekirdek",
+   "bal kabagi",
+   "helva",
+   "tatli",
+   "dondurulmus"
+  ]
+ },
+ "ispanak": {
+  "ara": "ıspanak",
+  "icer": [
+   [
+    "ispanak"
+   ]
+  ],
+  "haric": [
+   "dondurulmus",
+   "borek",
+   "pure",
+   "makarna"
+  ]
+ },
+ "pirasa": {
+  "ara": "pırasa",
+  "icer": [
+   [
+    "pirasa"
+   ]
+  ],
+  "haric": [
+   "dondurulmus"
+  ]
+ },
+ "lahana": {
+  "ara": "beyaz lahana",
+  "icer": [
+   [
+    "lahana"
+   ]
+  ],
+  "haric": [
+   "kirmizi",
+   "mor",
+   "tursu",
+   "bruksel",
+   "sarma",
+   "kara lahana"
+  ]
+ },
+ "karnabahar": {
+  "ara": "karnabahar",
+  "icer": [
+   [
+    "karnabahar"
+   ]
+  ],
+  "haric": [
+   "dondurulmus"
+  ]
+ },
+ "brokoli": {
+  "ara": "brokoli",
+  "icer": [
+   [
+    "brokoli"
+   ]
+  ],
+  "haric": [
+   "dondurulmus"
+  ]
+ },
+ "marul": {
+  "ara": "marul",
+  "icer": [
+   [
+    "marul"
+   ]
+  ],
+  "haric": [
+   "karisik",
+   "salata karisim",
+   "roka"
+  ],
+  "adetG": 400
+ },
+ "maydanoz": {
+  "ara": "maydanoz",
+  "icer": [
+   [
+    "maydanoz"
+   ]
+  ],
+  "haric": [
+   "kuru",
+   "kurutulmus"
+  ],
+  "adetG": 80
+ },
+ "dereotu": {
+  "ara": "dereotu",
+  "icer": [
+   [
+    "dereotu"
+   ]
+  ],
+  "haric": [
+   "kuru",
+   "kurutulmus"
+  ],
+  "adetG": 80
+ },
+ "mantar": {
+  "ara": "kültür mantarı",
+  "icer": [
+   [
+    "mantar"
+   ]
+  ],
+  "haric": [
+   "konserve",
+   "istiridye",
+   "shiitake",
+   "sos",
+   "corba",
+   "pizza",
+   "kurutulmus"
+  ]
+ },
+ "sarimsak": {
+  "ara": "sarımsak",
+  "icer": [
+   [
+    "sarimsak"
+   ]
+  ],
+  "haric": [
+   "toz",
+   "granul",
+   "sos",
+   "tursu",
+   "ezmesi",
+   "yag",
+   "puresi"
+  ]
+ },
+ "limon": {
+  "ara": "limon",
+  "icer": [
+   [
+    "limon"
+   ]
+  ],
+  "haric": [
+   "suyu",
+   "sosu",
+   "tuzu",
+   "kabugu",
+   "aroma",
+   "kolonya",
+   "cay",
+   "soda",
+   "gazoz",
+   "limonata",
+   "sos",
+   "sabun",
+   "deterjan",
+   "bulasik",
+   "sakiz",
+   "sekeri"
+  ]
+ },
+ "elma": {
+  "ara": "elma",
+  "icer": [
+   [
+    "elma"
+   ]
+  ],
+  "haric": [
+   "suyu",
+   "cips",
+   "kuru",
+   "sirke",
+   "cay",
+   "pure",
+   "aroma",
+   "tatli",
+   "sos",
+   "kurusu",
+   "nektar",
+   "sampuan",
+   "dilim patates"
+  ]
+ },
+ "portakal": {
+  "ara": "portakal",
+  "icer": [
+   [
+    "portakal"
+   ]
+  ],
+  "haric": [
+   "suyu",
+   "nektar",
+   "aroma",
+   "recel",
+   "kabugu",
+   "cay",
+   "gazoz",
+   "icecek"
+  ]
+ },
+ "mandalina": {
+  "ara": "mandalina",
+  "icer": [
+   [
+    "mandalina"
+   ]
+  ],
+  "haric": [
+   "suyu",
+   "nektar",
+   "aroma",
+   "cay",
+   "icecek"
+  ]
+ },
+ "muz": {
+  "ara": "muz",
+  "icer": [
+   [
+    "muz"
+   ]
+  ],
+  "kelime": true,
+  "haric": [
+   "aroma",
+   "cips",
+   "kurusu",
+   "sut",
+   "puding",
+   "nektar",
+   "suyu",
+   "aromali"
+  ]
+ },
+ "armut": {
+  "ara": "armut",
+  "icer": [
+   [
+    "armut"
+   ]
+  ],
+  "haric": [
+   "suyu",
+   "nektar",
+   "kurusu",
+   "aroma",
+   "pure"
+  ]
+ },
+ "nar": {
+  "ara": "nar",
+  "icer": [
+   [
+    "nar"
+   ]
+  ],
+  "kelime": true,
+  "haric": [
+   "eksisi",
+   "suyu",
+   "sos",
+   "nektar",
+   "cay",
+   "aroma"
+  ]
+ },
+ "tavukgogus": {
+  "ara": "piliç göğüs fileto",
+  "icer": [
+   [
+    "tavuk",
+    "pilic"
+   ],
+   [
+    "gogus"
+   ]
+  ],
+  "haric": [
+   "salam",
+   "sucuk",
+   "doner",
+   "jambon",
+   "fume",
+   "pane",
+   "nugget",
+   "sinitzel",
+   "snitzel",
+   "marine",
+   "haslanmis",
+   "kavurma",
+   "dilimli",
+   "hindi"
+  ]
+ },
+ "tavukbut": {
+  "ara": "piliç but",
+  "icer": [
+   [
+    "tavuk",
+    "pilic"
+   ],
+   [
+    "but"
+   ]
+  ],
+  "haric": [
+   "salam",
+   "sucuk",
+   "doner",
+   "pane",
+   "marine",
+   "fume",
+   "kanat",
+   "jambon",
+   "hindi",
+   "izgara",
+   "baharatli"
+  ]
+ },
+ "kiyma": {
+  "ara": "dana kıyma",
+  "icer": [
+   [
+    "kiyma"
+   ]
+  ],
+  "haric": [
+   "tavuk",
+   "pilic",
+   "hindi",
+   "soya",
+   "bitkisel",
+   "kuzu",
+   "kofte",
+   "hazir"
+  ]
+ },
+ "kusbasi": {
+  "ara": "dana kuşbaşı",
+  "icer": [
+   [
+    "kusbasi"
+   ]
+  ],
+  "haric": [
+   "tavuk",
+   "pilic",
+   "hindi",
+   "kuzu",
+   "kavurma",
+   "marine"
+  ]
+ },
+ "hamsi": {
+  "ara": "hamsi",
+  "icer": [
+   [
+    "hamsi"
+   ]
+  ],
+  "haric": [
+   "konserve",
+   "tava",
+   "kurutulmus",
+   "pane"
+  ]
+ },
+ "ton": {
+  "ara": "ton balığı",
+  "icer": [
+   [
+    "ton"
+   ],
+   [
+    "balik",
+    "baligi"
+   ]
+  ],
+  "kelime": true,
+  "haric": [
+   "kedi",
+   "mama",
+   "salata",
+   "sos",
+   "makarna",
+   "aci"
+  ]
+ },
+ "yumurta": {
+  "ara": "yumurta",
+  "icer": [
+   [
+    "yumurta"
+   ]
+  ],
+  "haric": [
+   "makarna",
+   "sehriye",
+   "kinder",
+   "cikolata",
+   "oyuncak",
+   "sarisi",
+   "beyazi",
+   "toz",
+   "bildircin",
+   "boya",
+   "kalibi",
+   "eriste",
+   "surpriz"
+  ],
+  "adetG": 55
+ },
+ "sut": {
+  "ara": "süt",
+  "icer": [
+   [
+    "sut"
+   ]
+  ],
+  "kelime": true,
+  "haric": [
+   "cikolata",
+   "kakao",
+   "muz",
+   "cilek",
+   "sutlu",
+   "sutlac",
+   "bebek",
+   "devam",
+   "keci",
+   "toz",
+   "kahve",
+   "puding",
+   "badem",
+   "yulaf",
+   "soya",
+   "hindistan",
+   "kremasi",
+   "receli",
+   "baharat",
+   "vanilya",
+   "laktozsuz",
+   "protein",
+   "aromali"
+  ]
+ },
+ "yogurt": {
+  "ara": "yoğurt",
+  "icer": [
+   [
+    "yogurt"
+   ]
+  ],
+  "haric": [
+   "suzme",
+   "meyveli",
+   "icecek",
+   "ayran",
+   "kefir",
+   "cips",
+   "toz",
+   "cilek",
+   "seftali",
+   "granola",
+   "bebek",
+   "protein",
+   "aromali",
+   "keci",
+   "laktozsuz",
+   "light"
+  ]
+ },
+ "suzme": {
+  "ara": "süzme yoğurt",
+  "icer": [
+   [
+    "suzme"
+   ],
+   [
+    "yogurt"
+   ]
+  ],
+  "haric": [
+   "meyveli",
+   "protein",
+   "cilek",
+   "bal",
+   "granola"
+  ]
+ },
+ "beyazpeynir": {
+  "ara": "beyaz peynir",
+  "icer": [
+   [
+    "beyaz peynir"
+   ]
+  ],
+  "haric": [
+   "keci",
+   "koyun",
+   "lor",
+   "light",
+   "laktozsuz",
+   "salamura yaprak"
+  ]
+ },
+ "kasar": {
+  "ara": "kaşar peyniri",
+  "icer": [
+   [
+    "kasar"
+   ]
+  ],
+  "haric": [
+   "rende",
+   "tost",
+   "borek",
+   "pizza",
+   "eski kasar",
+   "isli",
+   "light"
+  ]
+ },
+ "lor": {
+  "ara": "lor peyniri",
+  "icer": [
+   [
+    "lor"
+   ]
+  ],
+  "kelime": true,
+  "haric": [
+   "tatli",
+   "borek",
+   "color",
+   "kalori"
+  ]
+ },
+ "kefir": {
+  "ara": "kefir",
+  "icer": [
+   [
+    "kefir"
+   ]
+  ],
+  "haric": [
+   "meyveli",
+   "cilek",
+   "aroma",
+   "aromali",
+   "ahududu"
+  ]
+ },
+ "tereyagi": {
+  "ara": "tereyağı",
+  "icer": [
+   [
+    "tereyag"
+   ]
+  ],
+  "haric": [
+   "margarin",
+   "bitkisel",
+   "sos",
+   "aromali",
+   "sarimsakli",
+   "kahvaltilik"
+  ]
+ },
+ "ekmek": {
+  "ara": "ekmek",
+  "icer": [
+   [
+    "ekmek"
+   ]
+  ],
+  "kelime": true,
+  "haric": [
+   "tam",
+   "cavdar",
+   "kepek",
+   "hamburger",
+   "sandvic",
+   "tost",
+   "galeta",
+   "kirinti",
+   "maya",
+   "kizarmis",
+   "lavas",
+   "pide",
+   "yulaf",
+   "glutensiz",
+   "misir",
+   "bazlama",
+   "kek",
+   "tatli",
+   "bugday ruseym"
+  ],
+  "adetG": 200
+ },
+ "tamekmek": {
+  "ara": "tam buğday ekmeği",
+  "icer": [
+   [
+    "tam bugday"
+   ],
+   [
+    "ekmek",
+    "ekmegi"
+   ]
+  ],
+  "haric": [
+   "galeta",
+   "tost",
+   "kraker"
+  ],
+  "adetG": 450
+ },
+ "lavas": {
+  "ara": "lavaş",
+  "icer": [
+   [
+    "lavas"
+   ]
+  ],
+  "haric": [
+   "tam bugday",
+   "misir",
+   "cips"
+  ],
+  "adetG": 60
+ },
+ "yulaf": {
+  "ara": "yulaf ezmesi",
+  "icer": [
+   [
+    "yulaf"
+   ]
+  ],
+  "haric": [
+   "sut",
+   "icecek",
+   "bar",
+   "biskuvi",
+   "granola",
+   "musli",
+   "kurabiye",
+   "cikolata",
+   "meyveli",
+   "kakaolu",
+   "bebek"
+  ]
+ },
+ "pirinc": {
+  "ara": "baldo pirinç",
+  "icer": [
+   [
+    "pirinc"
+   ]
+  ],
+  "haric": [
+   "unu",
+   "sut",
+   "patlak",
+   "basmati",
+   "jasmine",
+   "yasemin",
+   "sushi",
+   "risotto",
+   "cips",
+   "kek",
+   "nisasta",
+   "gofret",
+   "sirke",
+   "patlagi",
+   "kraker",
+   "sehriyeli"
+  ]
+ },
+ "bulgur": {
+  "ara": "pilavlık bulgur",
+  "icer": [
+   [
+    "bulgur"
+   ]
+  ],
+  "haric": [
+   "koftelik",
+   "cig kofte",
+   "koftesi",
+   "salata",
+   "esmer",
+   "hazir"
+  ]
+ },
+ "makarna": {
+  "ara": "makarna",
+  "icer": [
+   [
+    "makarna",
+    "spagetti",
+    "penne",
+    "burgu",
+    "fiyonk",
+    "kalem",
+    "boncuk"
+   ]
+  ],
+  "haric": [
+   "sos",
+   "hazir",
+   "kup",
+   "tam bugday",
+   "glutensiz",
+   "noodle",
+   "ramen",
+   "lazanya",
+   "eriste",
+   "mantı",
+   "manti",
+   "bardak",
+   "yumurtali",
+   "nohut",
+   "mercimek",
+   "protein"
+  ]
+ },
+ "sehriye": {
+  "ara": "arpa şehriye",
+  "icer": [
+   [
+    "arpa sehriye"
+   ]
+  ],
+  "haric": [
+   "tel",
+   "tam bugday"
+  ]
+ },
+ "kmercimek": {
+  "ara": "kırmızı mercimek",
+  "icer": [
+   [
+    "kirmizi mercimek"
+   ]
+  ],
+  "haric": [
+   "corba",
+   "cips",
+   "koftesi",
+   "makarna",
+   "unu",
+   "kofte"
+  ]
+ },
+ "ymercimek": {
+  "ara": "yeşil mercimek",
+  "icer": [
+   [
+    "yesil mercimek"
+   ]
+  ],
+  "haric": [
+   "konserve",
+   "haslanmis",
+   "salata",
+   "makarna"
+  ]
+ },
+ "nohut": {
+  "ara": "nohut",
+  "icer": [
+   [
+    "nohut"
+   ]
+  ],
+  "haric": [
+   "konserve",
+   "haslanmis",
+   "leblebi",
+   "unu",
+   "cips",
+   "humus",
+   "haslama",
+   "makarna",
+   "kavrulmus"
+  ]
+ },
+ "kfasulye": {
+  "ara": "kuru fasulye",
+  "icer": [
+   [
+    "kuru fasulye"
+   ]
+  ],
+  "haric": [
+   "konserve",
+   "haslanmis",
+   "pilaki",
+   "hazir"
+  ]
+ },
+ "un": {
+  "ara": "buğday unu",
+  "icer": [
+   [
+    "un",
+    "unu"
+   ]
+  ],
+  "kelime": true,
+  "haric": [
+   "misir",
+   "pirinc",
+   "nohut",
+   "tam bugday",
+   "kepek",
+   "cavdar",
+   "badem",
+   "hindistan",
+   "galeta",
+   "kek",
+   "kurabiye",
+   "pasta",
+   "nisasta",
+   "glutensiz",
+   "mercimek",
+   "yulaf",
+   "hazir",
+   "pizza",
+   "ekmeklik",
+   "borek",
+   "kizartma",
+   "kadayif",
+   "irmik"
+  ]
+ },
+ "misirunu": {
+  "ara": "mısır unu",
+  "icer": [
+   [
+    "misir unu"
+   ]
+  ],
+  "haric": [
+   "nisasta",
+   "glutensiz ekmek",
+   "cips"
+  ]
+ },
+ "seker": {
+  "ara": "toz şeker",
+  "icer": [
+   [
+    "toz seker",
+    "tozseker",
+    "kristal seker"
+   ]
+  ],
+  "haric": [
+   "pudra",
+   "esmer",
+   "kup",
+   "sekersiz",
+   "vanilin",
+   "hindistan"
+  ]
+ },
+ "zeytin": {
+  "ara": "siyah zeytin",
+  "icer": [
+   [
+    "zeytin"
+   ],
+   [
+    "siyah",
+    "gemlik",
+    "sele",
+    "salamura"
+   ]
+  ],
+  "haric": [
+   "yagi",
+   "yag",
+   "ezmesi",
+   "pate",
+   "yesil",
+   "dilimli",
+   "kirma",
+   "sos"
+  ]
+ },
+ "salca": {
+  "ara": "domates salçası",
+  "icer": [
+   [
+    "salca"
+   ],
+   [
+    "domates"
+   ]
+  ],
+  "haric": [
+   "biber",
+   "sos",
+   "aci",
+   "karisik"
+  ]
+ },
+ "bal": {
+  "ara": "çiçek balı",
+  "icer": [
+   [
+    "bal",
+    "bali"
+   ]
+  ],
+  "kelime": true,
+  "haric": [
+   "kabagi",
+   "balik",
+   "baligi",
+   "tahin",
+   "pekmez",
+   "sut",
+   "cubuk",
+   "lokum",
+   "helva",
+   "krem",
+   "sakiz",
+   "cocuk",
+   "kasar",
+   "badem",
+   "ceviz",
+   "mumu"
+  ]
+ },
+ "pekmez": {
+  "ara": "üzüm pekmezi",
+  "icer": [
+   [
+    "pekmez"
+   ]
+  ],
+  "haric": [
+   "tahin",
+   "harnup",
+   "keciboynuzu",
+   "dut",
+   "elma",
+   "incir",
+   "sekerli"
+  ]
+ },
+ "tahin": {
+  "ara": "tahin",
+  "icer": [
+   [
+    "tahin"
+   ]
+  ],
+  "haric": [
+   "pekmez",
+   "helva",
+   "kakaolu",
+   "bal",
+   "cikolata",
+   "kurabiye"
+  ]
+ },
+ "fistikezmesi": {
+  "ara": "fıstık ezmesi",
+  "icer": [
+   [
+    "fistik ezmesi"
+   ]
+  ],
+  "haric": [
+   "kakaolu",
+   "cikolata",
+   "antep",
+   "findik"
+  ]
+ },
+ "zeytinyagi": {
+  "ara": "natürel sızma zeytinyağı",
+  "icer": [
+   [
+    "zeytinyag"
+   ]
+  ],
+  "haric": [
+   "riviera",
+   "pirina",
+   "sabun",
+   "kozmetik",
+   "yaprak",
+   "sos",
+   "tursu",
+   "salam",
+   "sarma",
+   "dolma",
+   "spreyi",
+   "sprey"
+  ],
+  "yogunluk": 0.92
+ },
+ "aycicek": {
+  "ara": "ayçiçek yağı",
+  "icer": [
+   [
+    "aycicek"
+   ],
+   [
+    "yag",
+    "yagi"
+   ]
+  ],
+  "haric": [
+   "cekirdek",
+   "margarin",
+   "kizartma yagi karisim"
+  ],
+  "yogunluk": 0.92
+ },
+ "ceviz": {
+  "ara": "ceviz içi",
+  "icer": [
+   [
+    "ceviz"
+   ]
+  ],
+  "haric": [
+   "kabuklu",
+   "yag",
+   "lokum",
+   "sucuk",
+   "kurabiye",
+   "helva",
+   "baklava",
+   "pasta",
+   "kek",
+   "cikolata",
+   "bal"
+  ]
+ },
+ "badem": {
+  "ara": "çiğ badem",
+  "icer": [
+   [
+    "badem"
+   ]
+  ],
+  "haric": [
+   "sut",
+   "ezmesi",
+   "unu",
+   "cikolata",
+   "kurabiye",
+   "sekeri",
+   "yag",
+   "kremasi",
+   "aromali",
+   "tuzlu"
+  ]
+ },
+ "tuz": {
+  "ara": "sofra tuzu",
+  "icer": [
+   [
+    "tuz",
+    "tuzu"
+   ]
+  ],
+  "kelime": true,
+  "haric": [
+   "biber",
+   "baharat",
+   "limon",
+   "tuzlu",
+   "tuzsuz",
+   "bulasik",
+   "makine",
+   "himalaya",
+   "yag",
+   "fistik",
+   "kraker",
+   "cips",
+   "kaya",
+   "deniz",
+   "lavanta",
+   "banyo"
+  ]
+ },
+ "karabiber": {
+  "ara": "karabiber",
+  "icer": [
+   [
+    "karabiber",
+    "kara biber"
+   ]
+  ],
+  "haric": [
+   "tuz",
+   "cips",
+   "salam",
+   "pastirma"
+  ]
+ },
+ "pulbiber": {
+  "ara": "pul biber",
+  "icer": [
+   [
+    "pul biber"
+   ]
+  ],
+  "haric": [
+   "cips",
+   "kraker"
+  ]
+ },
+ "kimyon": {
+  "ara": "kimyon",
+  "icer": [
+   [
+    "kimyon"
+   ]
+  ],
+  "haric": [
+   "cay",
+   "yag"
+  ]
+ },
+ "nane": {
+  "ara": "kuru nane",
+  "icer": [
+   [
+    "nane"
+   ]
+  ],
+  "kelime": true,
+  "haric": [
+   "cay",
+   "sakiz",
+   "sekeri",
+   "limon",
+   "ferahlatici",
+   "icecek",
+   "aroma",
+   "dis",
+   "macun",
+   "yag",
+   "likor",
+   "surup"
+  ]
+ },
+ "kekik": {
+  "ara": "kekik",
+  "icer": [
+   [
+    "kekik"
+   ]
+  ],
+  "haric": [
+   "cay",
+   "yag",
+   "suyu",
+   "sabun",
+   "bal"
+  ]
+ },
+ "tarcin": {
+  "ara": "tarçın",
+  "icer": [
+   [
+    "tarcin"
+   ]
+  ],
+  "haric": [
+   "cay",
+   "kurabiye",
+   "aroma",
+   "sakiz",
+   "rulo",
+   "kek",
+   "sakizi"
+  ]
+ },
+ "bezelye": {
+  "ara": "dondurulmuş bezelye",
+  "icer": [
+   [
+    "bezelye"
+   ]
+  ],
+  "haric": [
+   "konserve",
+   "garnitur",
+   "havuc",
+   "kuru",
+   "cips"
+  ]
+ },
+ "cay": {
+  "ara": "siyah çay",
+  "icer": [
+   [
+    "cay",
+    "cayi"
+   ]
+  ],
+  "kelime": true,
+  "haric": [
+   "bitki",
+   "yesil",
+   "ihlamur",
+   "adacayi",
+   "ada",
+   "kupa",
+   "bardak",
+   "demlik",
+   "kasik",
+   "ice",
+   "soguk",
+   "meyve",
+   "form",
+   "aroma",
+   "aromali",
+   "limon",
+   "nane",
+   "kusburnu",
+   "papatya",
+   "rezene",
+   "poset",
+   "suzen",
+   "tiryaki bardak",
+   "kahve",
+   "beyaz cay",
+   "earl grey",
+   "hibiskus"
+  ]
+ },
+ "su": {
+  "ara": "içme suyu 5 lt",
+  "icer": [
+   [
+    "kaynak suyu",
+    "icme suyu",
+    "dogal su",
+    "su"
+   ]
+  ],
+  "kelime": true,
+  "haric": [
+   "maden",
+   "soda",
+   "aromali",
+   "portakal",
+   "elma",
+   "visne",
+   "seftali",
+   "kayisi",
+   "karisik",
+   "meyve",
+   "limon",
+   "nar",
+   "domates",
+   "sirke",
+   "havuc",
+   "sut",
+   "gazli",
+   "cam",
+   "0.33",
+   "0,33",
+   "0.5",
+   "0,5",
+   "330",
+   "500 ml",
+   "250"
+  ]
+ },
+ "kuzupirzola": {
+  "ara": "kuzu pirzola",
+  "icer": [
+   [
+    "kuzu"
+   ],
+   [
+    "pirzola"
+   ]
+  ],
+  "haric": [
+   "marine",
+   "baharatli",
+   "hazir"
+  ]
+ },
+ "kuzukusbasi": {
+  "ara": "kuzu kuşbaşı",
+  "icer": [
+   [
+    "kuzu"
+   ],
+   [
+    "kusbasi",
+    "but"
+   ]
+  ],
+  "haric": [
+   "kavurma",
+   "marine",
+   "incik",
+   "kol"
+  ]
+ },
+ "bonfile": {
+  "ara": "dana bonfile",
+  "icer": [
+   [
+    "bonfile"
+   ]
+  ],
+  "haric": [
+   "tavuk",
+   "pilic",
+   "hindi",
+   "but bonfile",
+   "marine",
+   "kavurma"
+  ]
+ },
+ "hindigogus": {
+  "ara": "hindi göğüs",
+  "icer": [
+   [
+    "hindi"
+   ],
+   [
+    "gogus"
+   ]
+  ],
+  "haric": [
+   "fume",
+   "jambon",
+   "salam",
+   "sucuk",
+   "dilimli",
+   "fileto fume",
+   "pastirma"
+  ]
+ },
+ "tavukkanat": {
+  "ara": "piliç kanat",
+  "icer": [
+   [
+    "tavuk",
+    "pilic"
+   ],
+   [
+    "kanat"
+   ]
+  ],
+  "haric": [
+   "marine",
+   "baharatli",
+   "pane",
+   "acili",
+   "hazir"
+  ]
+ },
+ "somon": {
+  "ara": "somon fileto",
+  "icer": [
+   [
+    "somon"
+   ]
+  ],
+  "haric": [
+   "fume",
+   "konserve",
+   "kedi",
+   "mama",
+   "salata",
+   "sos",
+   "fume dilim"
+  ]
+ },
+ "levrek": {
+  "ara": "levrek",
+  "icer": [
+   [
+    "levrek"
+   ]
+  ],
+  "haric": [
+   "fileto",
+   "konserve",
+   "fume"
+  ]
+ },
+ "cipura": {
+  "ara": "çipura",
+  "icer": [
+   [
+    "cipura"
+   ]
+  ],
+  "haric": [
+   "fileto",
+   "konserve"
+  ]
+ },
+ "karides": {
+  "ara": "karides",
+  "icer": [
+   [
+    "karides"
+   ]
+  ],
+  "haric": [
+   "cips",
+   "kraker",
+   "sos",
+   "salata",
+   "surimi",
+   "aromali"
+  ]
+ },
+ "sucuk": {
+  "ara": "dana sucuk",
+  "icer": [
+   [
+    "sucuk"
+   ]
+  ],
+  "haric": [
+   "tavuk",
+   "hindi",
+   "pilic",
+   "cips",
+   "pizza",
+   "tost",
+   "baharati",
+   "cevizli"
+  ]
+ },
+ "patlican": {
+  "ara": "patlıcan",
+  "icer": [
+   [
+    "patlican"
+   ]
+  ],
+  "haric": [
+   "kozlenmis",
+   "konserve",
+   "kizartma",
+   "salata",
+   "ezme",
+   "tursu",
+   "dondurulmus",
+   "kurutulmus"
+  ]
+ },
+ "kereviz": {
+  "ara": "kereviz",
+  "icer": [
+   [
+    "kereviz"
+   ]
+  ],
+  "haric": [
+   "sap",
+   "salata",
+   "konserve",
+   "tursu",
+   "suyu"
+  ]
+ },
+ "roka": {
+  "ara": "roka",
+  "icer": [
+   [
+    "roka"
+   ]
+  ],
+  "kelime": true,
+  "haric": [
+   "karisik",
+   "salata karisim",
+   "pesto"
+  ],
+  "adetG": 100
+ },
+ "yesilsogan": {
+  "ara": "yeşil soğan",
+  "icer": [
+   [
+    "yesil sogan",
+    "taze sogan"
+   ]
+  ],
+  "haric": [
+   "kurutulmus",
+   "cips"
+  ],
+  "adetG": 100
+ },
+ "avokado": {
+  "ara": "avokado",
+  "icer": [
+   [
+    "avokado"
+   ]
+  ],
+  "haric": [
+   "yag",
+   "ezme",
+   "sos",
+   "guacamole",
+   "kurusu"
+  ],
+  "adetG": 200
+ },
+ "kivi": {
+  "ara": "kivi",
+  "icer": [
+   [
+    "kivi"
+   ]
+  ],
+  "haric": [
+   "kurusu",
+   "suyu",
+   "aroma",
+   "nektar",
+   "recel"
+  ]
+ },
+ "kinoa": {
+  "ara": "kinoa",
+  "icer": [
+   [
+    "kinoa"
+   ]
+  ],
+  "haric": [
+   "salata",
+   "bar",
+   "cips",
+   "kraker",
+   "hazir",
+   "patlagi",
+   "makarna"
+  ]
+ },
+ "eriste": {
+  "ara": "erişte",
+  "icer": [
+   [
+    "eriste"
+   ]
+  ],
+  "haric": [
+   "hazir",
+   "noodle",
+   "bardak",
+   "kup",
+   "sosu",
+   "tavuklu",
+   "sebzeli hazir"
+  ]
+ },
+ "findik": {
+  "ara": "fındık içi",
+  "icer": [
+   [
+    "findik"
+   ]
+  ],
+  "haric": [
+   "ezmesi",
+   "kremasi",
+   "cikolata",
+   "kakao",
+   "sut",
+   "yag",
+   "kurabiye",
+   "gofret",
+   "aroma",
+   "kaplamali",
+   "unu"
+  ]
+ },
+ "labne": {
+  "ara": "labne peyniri",
+  "icer": [
+   [
+    "labne"
+   ]
+  ],
+  "haric": [
+   "light",
+   "keci",
+   "aromali",
+   "sosu"
+  ]
+ },
+ "bibersalca": {
+  "ara": "biber salçası",
+  "icer": [
+   [
+    "biber"
+   ],
+   [
+    "salca"
+   ]
+  ],
+  "haric": [
+   "domates salcasi",
+   "karisik",
+   "sos"
+  ]
+ },
+ "pasata": {
+  "ara": "domates püresi pasata",
+  "icer": [
+   [
+    "pasata",
+    "domates puresi",
+    "domates sosu",
+    "rendelenmis domates"
+   ]
+  ],
+  "haric": [
+   "ketcap",
+   "salca",
+   "aci",
+   "pizza",
+   "makarna sosu karisik",
+   "cips"
+  ]
+ },
+ "nareksisi": {
+  "ara": "nar ekşisi",
+  "icer": [
+   [
+    "nar eksisi"
+   ]
+  ],
+  "haric": []
+ },
+ "sirke": {
+  "ara": "elma sirkesi",
+  "icer": [
+   [
+    "sirke",
+    "sirkesi"
+   ]
+  ],
+  "haric": [
+   "balzamik",
+   "pirinc",
+   "kozmetik",
+   "temizlik",
+   "yuzey",
+   "cam",
+   "deterjan"
+  ]
+ },
+ "soyasosu": {
+  "ara": "soya sosu",
+  "icer": [
+   [
+    "soya"
+   ],
+   [
+    "sos",
+    "sosu"
+   ]
+  ],
+  "haric": [
+   "sut",
+   "fasulye",
+   "kiyma",
+   "protein",
+   "yag",
+   "lesitin"
+  ]
+ },
+ "hardal": {
+  "ara": "hardal",
+  "icer": [
+   [
+    "hardal"
+   ]
+  ],
+  "haric": [
+   "tohum",
+   "yag",
+   "kraker",
+   "cips",
+   "turp"
+  ]
+ },
+ "ketcap": {
+  "ara": "ketçap",
+  "icer": [
+   [
+    "ketcap"
+   ]
+  ],
+  "haric": [
+   "mayonez karisik",
+   "cips"
+  ]
+ },
+ "mayonez": {
+  "ara": "mayonez",
+  "icer": [
+   [
+    "mayonez"
+   ]
+  ],
+  "haric": [
+   "ketcap",
+   "light",
+   "sarimsakli",
+   "aromali",
+   "salata"
+  ]
+ },
+ "acisos": {
+  "ara": "acı sos",
+  "icer": [
+   [
+    "aci"
+   ],
+   [
+    "sos",
+    "sosu"
+   ]
+  ],
+  "haric": [
+   "cips",
+   "kraker",
+   "kanat",
+   "tavuk",
+   "makarna"
+  ]
+ },
+ "pesto": {
+  "ara": "pesto sos",
+  "icer": [
+   [
+    "pesto"
+   ]
+  ],
+  "haric": [
+   "cips",
+   "kraker",
+   "makarna"
+  ]
+ },
+ "tozbiber": {
+  "ara": "toz kırmızı biber",
+  "icer": [
+   [
+    "toz"
+   ],
+   [
+    "biber"
+   ]
+  ],
+  "haric": [
+   "karabiber",
+   "kara biber",
+   "pul",
+   "aci",
+   "isot",
+   "cips",
+   "kirmizi pul"
+  ]
+ },
+ "isot": {
+  "ara": "isot",
+  "icer": [
+   [
+    "isot"
+   ]
+  ],
+  "haric": [
+   "cips",
+   "kraker"
+  ]
+ },
+ "sumak": {
+  "ara": "sumak",
+  "icer": [
+   [
+    "sumak"
+   ]
+  ],
+  "haric": [
+   "eksisi",
+   "cips"
+  ]
+ },
+ "zerdecal": {
+  "ara": "zerdeçal",
+  "icer": [
+   [
+    "zerdecal"
+   ]
+  ],
+  "haric": [
+   "cay",
+   "kapsul",
+   "takviye",
+   "sabun",
+   "krem"
+  ]
+ },
+ "kori": {
+  "ara": "köri",
+  "icer": [
+   [
+    "kori"
+   ]
+  ],
+  "haric": [
+   "sos",
+   "cips",
+   "hazir",
+   "noodle"
+  ]
+ },
+ "biberiye": {
+  "ara": "biberiye",
+  "icer": [
+   [
+    "biberiye"
+   ]
+  ],
+  "haric": [
+   "yag",
+   "cay",
+   "sampuan",
+   "sabun",
+   "su"
+  ]
+ },
+ "feslegen": {
+  "ara": "fesleğen",
+  "icer": [
+   [
+    "feslegen"
+   ]
+  ],
+  "haric": [
+   "pesto",
+   "sos",
+   "yag",
+   "cay",
+   "taze"
+  ]
+ },
+ "defne": {
+  "ara": "defne yaprağı",
+  "icer": [
+   [
+    "defne"
+   ]
+  ],
+  "haric": [
+   "sabun",
+   "yag",
+   "sampuan"
+  ]
+ },
+ "yenibahar": {
+  "ara": "yenibahar",
+  "icer": [
+   [
+    "yenibahar",
+    "yeni bahar"
+   ]
+  ],
+  "haric": []
+ },
+ "zencefil": {
+  "ara": "toz zencefil",
+  "icer": [
+   [
+    "zencefil"
+   ]
+  ],
+  "haric": [
+   "cay",
+   "kapsul",
+   "sekeri",
+   "lokum",
+   "gazoz",
+   "icecek",
+   "tursu",
+   "suyu",
+   "taze"
+  ]
+ },
+ "corekotu": {
+  "ara": "çörek otu",
+  "icer": [
+   [
+    "corek otu",
+    "corekotu"
+   ]
+  ],
+  "haric": [
+   "yag",
+   "kapsul",
+   "macun",
+   "bal"
+  ]
+ },
+ "susam": {
+  "ara": "susam",
+  "icer": [
+   [
+    "susam"
+   ]
+  ],
+  "haric": [
+   "yag",
+   "helva",
+   "tahin",
+   "bar",
+   "kraker",
+   "simit",
+   "gevrek",
+   "cubuk",
+   "pasta"
+  ]
+ }
 }

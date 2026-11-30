@@ -3,7 +3,7 @@
 'use strict';
 const FS = window.FS, D = FS.D;
 const KEY = 'fitsepet.v1';
-const SURUM = '1.1';
+const SURUM = '1.2';
 const SURUM_TARIH = '30 Kasım 2026';
 let installEvt = null;
 const standalone = () => { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } };
@@ -273,6 +273,8 @@ function vListe() {
   h += '<div class="seg" role="group" aria-label="Market stratejisi" style="margin-bottom:12px"><button data-act="strat" data-v="tek" aria-pressed="' + (strat === 'tek') + '">Tek market</button><button data-act="strat" data-v="iki" aria-pressed="' + (strat === 'iki') + '">En fazla 2</button><button data-act="strat" data-v="hepsi" aria-pressed="' + (strat === 'hepsi') + '">Her yerden</button></div>';
   h += '<div class="receipt"><div class="rhead">' + R.chosen.map((m) => esc(MK[m].ad)).join(' + ') + '</div><div class="tiny mute" style="text-align:center;font-family:var(--f-body)">' + (strat === 'tek' ? 'Tek markette en ucuz toplam' : strat === 'iki' ? 'İki marketin en ucuz ikilisi' : 'Seçtiğin ' + S.marketler.length + ' marketin her birinden en ucuzu') + '</div><hr>';
   const byM = {}; R.list.forEach((x) => { byM[x.pick.m] = (byM[x.pick.m] || 0) + x.pick.cost; });
+  const ekM = Object.keys(byM).filter((m) => !R.chosen.includes(m));
+  if (ekM.length) h += '<p class="tiny mute" style="margin:4px 0 8px;text-align:center;font-family:var(--f-body)">' + esc(R.list.filter((x) => ekM.includes(x.pick.m)).map((x) => x.ad).join(', ')) + ' seçtiğin ikilide bulunmuyor; ' + (R.list.filter((x) => ekM.includes(x.pick.m)).length > 1 ? 'bunlar' : 'bunun') + ' için ' + esc(ekM.map((m) => MK[m].ad).join(', ')) + ' sepeti eklendi.</p>';
   Object.entries(byM).forEach(([m, v]) => { h += '<div class="rl"><span>' + esc(MK[m].ad) + ' sepeti</span><span>' + tl(v) + '</span></div>'; });
   h += '<hr><div class="rl tot"><span>TOPLAM</span><span>' + tl(R.total) + '</span></div>' + (R.saving > 1 ? '<div class="rl"><span>En pahalı tek markete göre</span><span style="color:var(--tomato)">−' + tl(R.saving) + '</span></div>' : '') + '</div>';
   // karşılaştırma
@@ -663,7 +665,7 @@ function sSettings() {
   h += '<div class="grid2"><label class="f"><span>Mod</span>' + sel('s_mod', [['butce', 'Bütçe'], ['dengeli', 'Dengeli'], ['sporcu', 'Sporcu']], p.mod) + '</label><label class="f"><span>Hedef kilo</span><input class="in" id="s_hk" type="number" inputmode="decimal" step="0.5" value="' + (p.hedefKilo || '') + '"></label></div>';
   h += '<label class="toggle"><span>Hamileyim ya da emziriyorum</span><input type="checkbox" id="s_geb"' + (p.gebelik ? ' checked' : '') + '></label><label class="toggle"><span>Kronik bir sağlık durumum var (diyabet, böbrek, kalp vb.)</span><input type="checkbox" id="s_kr"' + (p.kronik ? ' checked' : '') + '></label>';
   h += '<h3 style="margin-top:18px">Hane</h3><div id="s_hane">' + (S.hane || []).slice(1).map((m, i) => memberRow(m, i + 1)).join('') + '</div><button class="btn sm ghost" data-act="maddset" style="margin-top:8px">Kişi ekle</button>';
-  h += '<h3 style="margin-top:18px">Bütçe ve marketler</h3><label class="f"><span>Haftalık mutfak bütçesi: <b id="s_bv">' + tl0(S.butce) + '</b></span><input type="range" id="s_butce" min="400" max="12000" step="50" value="' + S.butce + '"></label>';
+  h += '<h3 style="margin-top:18px">Bütçe ve marketler</h3><label class="f"><span>Haftalık mutfak bütçesi: <b id="s_bv">' + tl0(S.butce) + '</b></span><input type="range" id="s_butce" min="400" max="20000" step="50" value="' + S.butce + '"></label>';
   h += '<label class="f"><span>Bütçeyi neye göre tutalım?</span>' + sel('s_btip', [['kasa', 'Bu hafta kasada ödeyeceğim'], ['ortalama', 'Uzun vadede haftalık ortalama']], S.butceTipi) + '</label>';
   h += '<div class="chips" id="s_mk">' + D.MARKETS.map((m) => '<button class="chip" data-act="mk" data-v="' + m.id + '" aria-pressed="' + S.marketler.includes(m.id) + '">' + esc(m.ad) + '</button>').join('') + '</div>';
   h += '<h3 style="margin-top:18px">Tercihler</h3><div class="grid2"><label class="f"><span>Beslenme</span>' + sel('s_diyet', [['hepsi', 'Her şeyi yerim'], ['vejetaryen', 'Vejetaryen'], ['vegan', 'Vegan']], t.diyet) + '</label><label class="f"><span>Pişirme yağı</span>' + sel('s_yag', [['aycicek', 'Ayçiçek (ucuz)'], ['zeytin', 'Hep zeytinyağı']], t.pisirmeYagi) + '</label></div>';
@@ -770,13 +772,13 @@ function drawOB() {
     const t = o.t; const chip = (f, v, l, on) => '<button class="chip" data-act="obtog" data-f="' + f + '" data-v="' + v + '" aria-pressed="' + on + '">' + esc(l) + '</button>';
     h = bar + '<h1>Neleri yersin?</h1><div style="margin-top:12px">' + seg('diyet', [['hepsi', 'Her şey'], ['vejetaryen', 'Vejetaryen'], ['vegan', 'Vegan']], t.diyet, 't') + '</div>' +
       '<label class="toggle"><span>Balık yemem</span><input type="checkbox" data-obt="balikYok"' + (t.balikYok ? ' checked' : '') + '></label><label class="toggle"><span>Kırmızı et yemem</span><input type="checkbox" data-obt="kirmiziYok"' + (t.kirmiziYok ? ' checked' : '') + '></label>' +
-      '<h3 style="margin-top:14px">Alerjin var mı?</h3><div class="chips" style="margin-top:8px">' + [['sut', 'Süt'], ['yumurta', 'Yumurta'], ['gluten', 'Gluten'], ['kuruyemis', 'Kuruyemiş, fıstık'], ['balik', 'Balık'], ['susam', 'Susam']].map(([k, l]) => chip('alerji', k, l, t.alerji.includes(k))).join('') + '</div>' +
+      '<h3 style="margin-top:14px">Alerjin var mı?</h3><div class="chips" style="margin-top:8px">' + [['sut', 'Süt'], ['yumurta', 'Yumurta'], ['gluten', 'Gluten'], ['kuruyemis', 'Kuruyemiş, fıstık'], ['balik', 'Balık'], ['kabuklu', 'Karides, kabuklu'], ['susam', 'Susam']].map(([k, l]) => chip('alerji', k, l, t.alerji.includes(k))).join('') + '</div>' +
       '<h3 style="margin-top:14px">Sevmediklerin</h3><div class="chips" style="margin-top:8px">' + ['kiyma', 'hamsi', 'ispanak', 'pirasa', 'lahana', 'karnabahar', 'brokoli', 'mantar', 'nohut', 'kfasulye', 'ton', 'lor', 'kefir', 'kabak'].map((k) => chip('sevmem', k, ING[k].ad.replace(/ \(.*\)/, ''), t.sevmem.includes(k))).join('') + '</div>' +
       '<div class="grid2" style="margin-top:12px"><label class="f"><span>Günde kaç bardak çay?</span><input class="in" data-obn="cay" type="number" min="0" max="20" value="' + t.cay + '"></label><label class="f"><span>Bardak başı şeker (küp)</span><input class="in" data-obn="seker" type="number" min="0" max="5" value="' + t.seker + '"></label></div>' +
       (t.cay * t.seker > 0 ? '<div class="note">Çaydaki şeker günde ' + n0(t.cay * t.seker * 3 * 3.87) + ' kcal ediyor; menü bunu hesaba katar.</div>' : '');
   } else if (o.step === 5) {
     h = bar + '<h1>Bütçe ve marketler</h1>' +
-      '<label class="f"><span>Haftalık mutfak bütçesi: <b class="num" id="ob_bv">' + tl0(o.butce) + '</b>' + (o.hane.length ? ' (hane toplamı)' : '') + '</span><input type="range" data-obr="butce" min="400" max="12000" step="50" value="' + o.butce + '"></label>' +
+      '<label class="f"><span>Haftalık mutfak bütçesi: <b class="num" id="ob_bv">' + tl0(o.butce) + '</b>' + (o.hane.length ? ' (hane toplamı)' : '') + '</span><input type="range" data-obr="butce" min="400" max="20000" step="50" value="' + o.butce + '"></label>' +
       '<div class="note" id="ob_min">' + (o.minB ? 'Bu hedef ve tercihlerle besleyici bir haftanın kasaya en düşük maliyeti yaklaşık <b>' + tl0(o.minB.cash) + '</b> (kilere kalanlar düşülünce ' + tl0(o.minB.effective) + ').' : 'En düşük gerçekçi bütçe hesaplanıyor…') + '</div>' +
       '<label class="f"><span>Bütçeyi neye göre tutalım?</span>' + seg('butceTipi', [['kasa', 'Bu hafta kasada'], ['ortalama', 'Haftalık ortalama']], o.butceTipi, 'o') + '</label>' +
       '<h3 style="margin-top:14px">Gidebildiğin marketler</h3><div class="chips" style="margin-top:8px">' + D.MARKETS.map((m) => '<button class="chip" data-act="obtog" data-f="marketler" data-v="' + m.id + '" aria-pressed="' + o.marketler.includes(m.id) + '">' + esc(m.ad) + '</button>').join('') + '</div>' +

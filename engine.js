@@ -19,7 +19,8 @@
   const MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
   const SLOT_NAMES = { K: 'Kahvaltı', O: 'Öğle', A: 'Akşam', Y: 'Akşam yanı', S: 'Ara öğün', S2: 'İkinci ara öğün' };
   // Zeytinyağının şart olduğu tarifler (salata, zeytinyağlı). Diğerlerinde bütçe modunda ayçiçek yağı kullanılabilir.
-  const OLIVE_ESSENTIAL = new Set(['cobansalata', 'mevsimsalata', 'piyaz', 'tonsalata', 'zeytinyaglipirasa', 'zeytinyaglibezelye', 'havuctarator', 'tavukbrokoli']);
+  const OLIVE_ESSENTIAL = new Set(['cobansalata', 'mevsimsalata', 'piyaz', 'tonsalata', 'zeytinyaglipirasa', 'zeytinyaglibezelye', 'havuctarator', 'tavukbrokoli',
+    'kinoaton', 'zeytinyaglikereviz', 'kisir', 'gavurdagi', 'rokasalata', 'patlicansalata', 'avokadoyumurta', 'labnelikahvalti']);
 
   // ---------- yardımcılar ----------
   function hash(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return ((h >>> 0) % 100000) / 100000; }
@@ -40,7 +41,7 @@
     const ing = ING[ingId]; const o = opts || {};
     if (!ing) return Math.round(g) + ' g';
     const b = ing.birim;
-    if (b && (b.ad === 'adet' || b.ad === 'demet' || b.ad === 'diş')) {
+    if (b && (b.ad === 'adet' || b.ad === 'demet' || b.ad === 'diş' || b.ad === 'yaprak')) {
       const n = g / b.g; const r = n < 1 ? Math.round(n * 4) / 4 : Math.round(n * 2) / 2;
       const s = frac(r) + ' ' + b.ad;
       return o.short ? s : s + ' (' + gram(g) + ')';
@@ -221,14 +222,15 @@
   function recipeFlags(r) {
     let meat = false, red = false, fish = false, animal = false; const al = new Set();
     for (const [id] of r.m) { const g = ING[id]; if (g.tur) { meat = meat || g.tur !== 'balik'; red = red || g.tur === 'kirmizi'; fish = fish || g.tur === 'balik'; }
-      if (g.al) g.al.forEach((a) => al.add(a)); if (['yumurta', 'sut', 'yogurt', 'suzme', 'beyazpeynir', 'kasar', 'lor', 'kefir', 'tereyagi', 'bal'].includes(id)) animal = true; }
+      if (g.al) g.al.forEach((a) => al.add(a)); if (g.hv || ['yumurta', 'sut', 'yogurt', 'suzme', 'beyazpeynir', 'kasar', 'lor', 'kefir', 'tereyagi', 'bal'].includes(id)) animal = true; }
     return { meat, red, fish, vegan: !meat && !fish && !animal, vejetaryen: !meat && !fish, alerjen: [...al] };
   }
   function recipeCat(r) {
     const g = (id) => (r.m.find((x) => x[0] === id) || [0, 0])[1];
-    if (g('tavukgogus') + g('tavukbut') >= 60) return 'tavuk';
-    if (g('kiyma') + g('kusbasi') >= 40) return 'kirmizi';
-    if (g('hamsi') + g('ton') >= 50) return 'balik';
+    const tur = (t) => r.m.reduce((s, [id, gr]) => s + (ING[id].tur === t ? gr : 0), 0);
+    if (tur('et') >= 60) return 'tavuk';
+    if (tur('kirmizi') >= 40) return 'kirmizi';
+    if (tur('balik') >= 50) return 'balik';
     if (g('kmercimek') + g('ymercimek') + g('nohut') + g('kfasulye') >= 40) return 'bakliyat';
     if (g('makarna') >= 50) return 'hamur';
     return 'sebze';
@@ -274,13 +276,21 @@
     return D.RECIPES.filter((r) => r.s.includes(key) && eligible(r, prefs));
   }
 
+  // Harcama iştahı (0–1): bütçe, dengeli bir haftanın rahat maliyetinin (kişi başı ~1.300 TL) ne kadar üstünde?
+  // 0: her kuruş önemli (şimdiki davranış) · 1: bütçe bol, keyifli tarifler (et, balık, soslar) öne çıkar. Bütçe modunda hep 0.
+  function istahOf(state, hh) {
+    const mod = (state.profil && state.profil.mod) || 'dengeli';
+    if (mod === 'butce') return 0;
+    const ref = 1300 * Math.max(1, hh.H);
+    return Math.max(0, Math.min(1, ((state.butce || 0) / ref - 1) / 2));
+  }
   function makeContext(state) {
     const hh = household(state);
     const prefs = state.tercih || {};
     const markets = (state.marketler && state.marketler.length) ? state.marketler : D.MARKETS.map((m) => m.id);
     const target = hh.primary.t.kcal, ptarget = hh.primary.t.protein;
     const slots = slotsFor(target);
-    const cand = {}; slots.forEach((s) => { cand[s] = candidates(s, prefs); });
+    const cand = {}; slots.forEach((s) => { cand[s] = candidates(s, prefs); }); const candAll = { ...cand };
     const ov = priceOverrides(state);
     // tarif başına vektör (gram), besin
     const recVec = {}; const recNut = {};
@@ -291,6 +301,16 @@
     // market fiyat tabloları
     const pp = {}; for (const ing of D.INGREDIENTS) { pp[ing.id] = {}; for (const m of D.MARKETS) pp[ing.id][m.id] = packPrices(ing.id, m.id, ov); }
     const up = {}; for (const ing of D.INGREDIENTS) up[ing.id] = unitPrice(ing.id, markets, ov);
+    // Bütçe darken pahalı tarifleri aday listesinden çıkar: arama uzayı küçülür, ucuz ve doyurucu menü daha kolay bulunur.
+    if (istahOf(state, hh) < 0.25) {
+      for (const sl of slots) {
+        const list = cand[sl]; if (list.length <= 10) continue;
+        const pc = (r) => ingredientsOf(r, prefs).reduce((t, [id, g]) => t + g * (up[id] || 0), 0);
+        const costs = list.map(pc).sort((a, b) => a - b); const med = costs[Math.floor(costs.length / 2)];
+        const kept = list.filter((r) => pc(r) <= med * 1.6);
+        cand[sl] = kept.length >= 10 ? kept : list.slice().sort((a, b) => pc(a) - pc(b)).slice(0, 10);
+      }
+    }
     // sabit ekler: çay, çaydaki şeker, su
     const extras = new Float64Array(NI); const days = 7;
     const tea = (prefs.cay || 0) * hh.adults; // günlük bardak
@@ -300,8 +320,8 @@
     if (prefs.su === 'pet' || prefs.su === 'damacana') extras[ING.su._i] += hh.water * 1000 * days * 0.8; // suyun ~%20'si yemek ve diğer içeceklerden
     const pantry = new Float64Array(NI); if (state.kiler) for (const id in state.kiler) if (ING[id]) pantry[ING[id]._i] = Math.max(0, state.kiler[id].g || 0);
     const mode = state.profil.mod || 'dengeli';
-    return { state, hh, prefs, markets, target, ptarget, slots, cand, recVec, recNut, pp, up, extras, pantry, mode,
-      teaSugarKcal: sugarG * 3.87, budget: state.butce || 1200, strategy: state.strateji || 'iki', butceTipi: state.butceTipi || 'kasa' };
+    return { state, hh, prefs, markets, target, ptarget, slots, cand, candAll, recVec, recNut, pp, up, extras, pantry, mode,
+      teaSugarKcal: sugarG * 3.87, istah: istahOf(state, hh), budget: state.butce || 1200, strategy: state.strateji || 'iki', butceTipi: state.butceTipi || 'kasa' };
   }
 
   // gün çarpanı: günü hedef kaloriye oturt
@@ -365,13 +385,13 @@
 
   function evaluate(ctx, plan, detail) {
     const tot = new Float64Array(NI); const days = [];
-    let pen = 0; const HS = Math.max(1, ctx.hh.H);
+    let pen = 0, keyif = 0; const HS = Math.max(1, ctx.hh.H);
     const use = {};
     for (let d = 0; d < 7; d++) {
       const day = plan.days[d]; const f = dayFactor(ctx, day);
       let k = ctx.teaSugarKcal, p = 0, veg = 0;
       for (const s of ctx.slots) {
-        const r = day[s]; if (!r) continue; const n = ctx.recNut[r]; k += n.k * f; p += n.p * f; veg += n.veg * f;
+        const r = day[s]; if (!r) continue; const n = ctx.recNut[r]; k += n.k * f; p += n.p * f; veg += n.veg * f; keyif += (REC[r].l || 1) - 1;
         if (!(ctx.skip && ctx.skip.has(d + s))) { const v = ctx.recVec[r]; const mul = f * ctx.hh.H; for (let i = 0; i < NI; i++) if (v[i]) tot[i] += v[i] * mul; }
         const leftover = s === 'O' && d > 0 && plan.days[d - 1].A === r;
         const key = (s === 'S2' ? 'S' : (s === 'O' || s === 'A') ? 'M' : s) + ':' + r; use[key] = (use[key] || 0) + (leftover ? 0.5 : 1);
@@ -404,9 +424,11 @@
     const rf = ctx.remainFrac == null ? 1 : ctx.remainFrac;
     for (let i = 0; i < NI; i++) need[i] = Math.max(0, tot[i] + ctx.extras[i] * rf - ctx.pantry[i]);
     const c = costOfNeeds(ctx, need, detail);
-    const costW = ctx.mode === 'butce' ? 1.0 : ctx.mode === 'sporcu' ? 0.45 : 0.6;
-    let score = c.effective * costW + pen + c.waste * 0.6;
-    if (c.effective > ctx.budget) score += (c.effective - ctx.budget) * 3;
+    const ist = ctx.istah || 0;
+    const costW = (ctx.mode === 'butce' ? 1.0 : ctx.mode === 'sporcu' ? 0.45 : 0.6) * (1 - 0.85 * ist);
+    let score = c.effective * costW + pen + c.waste * 0.6 * (1 - 0.5 * ist) - keyif * 35 * ist * HS;
+    const asim = (ctx.butceTipi === 'kasa' ? c.total : c.effective) - ctx.budget; // kasa: kasada ödenen tutar bütçeyi aşmasın
+    if (asim > 0) score += asim * 3;
     if (!detail) return score;
     return { score, pen, cost: c, days, tot, need };
   }
@@ -533,7 +555,7 @@
     const ctx = makeContext(state);
     const baseScore = evaluate(ctx, plan); const res = [];
     const cur = plan.days[d][s];
-    for (const r of ctx.cand[s]) {
+    for (const r of (ctx.candAll || ctx.cand)[s]) {
       if (r.id === cur) continue;
       plan.days[d][s] = r.id; const ev = evaluate(ctx, plan, true);
       res.push({ id: r.id, ad: r.ad, delta: ev.cost.total, score: ev.score - baseScore, p: ctx.recNut[r.id].p * ev.days[d].f, kcal: ctx.recNut[r.id].k * ev.days[d].f, d: r.d, e: r.e });

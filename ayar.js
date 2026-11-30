@@ -3,4 +3,4 @@
  * anon anahtarı tarayıcıda görünmek üzere tasarlanmıştır; ne yapılabileceğini veritabanındaki kurallar sınırlar
  * (yalnızca fiyat ekleme ve ortak fiyat özetini okuma).
  */
-self.FS_HAVUZ_AYAR = { url: '', anon: '', surum: '1.1' };
+self.FS_HAVUZ_AYAR = { url: '', anon: '', surum: '1.2' };
