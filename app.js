@@ -147,7 +147,7 @@ function demoState() {
 function genPlan(done, opts) {
   // Ortak havuz açıksa menüden önce güncel fiyatları al (en fazla 2,5 sn bekle); menü gerçek fiyatlarla kurulsun
   const sonra = () => { if (done) done(); setTimeout(havuzSync, 400); };
-  loaderShow();
+  loaderShow(); syncEk();
   const isler = [resmiYukle(true)];
   if (window.FSHAVUZ && FSHAVUZ.acik() && S) { FSHAVUZ.durum(S); isler.push(FSHAVUZ.cek(S).catch(() => false)); }
   Promise.race([Promise.all(isler), new Promise((r) => setTimeout(r, 2500))]).then(() => genPlanRun(sonra, opts));
@@ -203,12 +203,12 @@ function vBugun() {
   const eaten = day.meals.filter((m) => S.tamam[ti + m.slot]);
   const ek = eaten.reduce((s, m) => s + m.kcal, 0), ep = eaten.reduce((s, m) => s + m.p, 0);
   const allIng = []; day.meals.forEach((m) => m.ing.forEach((x) => allIng.push(x)));
-  const left = Math.max(0, R.target - ek);
+  const dayT = day.target || R.target; const left = Math.max(0, dayT - ek);
   let h = headerHTML('Merhaba ' + esc(S.profil.ad), esc(day.long) + ' · menünün ' + (ti + 1) + '. günü') + sampleNote();
   if (!standalone() && !S.kurulumKapat && (installEvt || /iPhone|iPad/.test(navigator.userAgent))) h += '<div class="card wheat"><div class="between"><h3>FitSepet’i ana ekrana ekle</h3><button class="link" data-act="instclose">Kapat</button></div><p class="small" style="margin-top:6px">' + (installEvt ? 'Uygulama gibi açılır, internet olmadan da çalışır.' : 'Safari’de Paylaş düğmesine, sonra “Ana Ekrana Ekle”ye dokun.') + '</p>' + (installEvt ? '<button class="btn sm" style="margin-top:10px" data-act="install">Ana ekrana ekle</button>' : '') + '</div>';
-  h += '<div class="card"><div class="hero">' + plateSVG(plateParts(allIng), { seed: ti * 31 + 5, ring: ek / R.target }) +
+  h += '<div class="card"><div class="hero">' + plateSVG(plateParts(allIng), { seed: ti * 31 + 5, ring: ek / dayT }) +
     '<div><div class="mute small">Bugün kalan</div><div class="big">' + n0(left) + ' <span style="font-size:18px">kcal</span></div>' +
-    '<div class="small" style="margin-top:8px">Hedef <b class="num">' + n0(R.target) + '</b> kcal</div>' +
+    '<div class="small" style="margin-top:8px">Hedef <b class="num">' + n0(dayT) + '</b> kcal' + (day.ek > 0 ? ' <span class="tag g">antrenman +' + n0(day.ek) + '</span>' : '') + '</div>' +
     '<div class="small">Protein <b class="num">' + n0(ep) + ' / ' + n0(R.ptarget) + '</b> g</div>' +
     '<div class="meter" style="margin-top:6px" title="Protein"><i style="width:' + Math.min(100, ep / R.ptarget * 100) + '%"></i></div></div></div></div>';
   T.uyarilar.forEach((u) => { h += '<div class="warn">' + esc(u) + '</div>'; });
@@ -263,7 +263,7 @@ function vMenu() {
   R.days.forEach((d, i) => { h += '<button class="daychip' + (i === ti ? ' today' : '') + '" data-act="day" data-v="' + i + '" aria-pressed="' + (i === menuDay) + '">' + esc(FS.DAY_SHORT[d.date.getDay()]) + '<b>' + d.date.getDate() + '</b></button>'; });
   h += '</div>';
   const day = R.days[menuDay];
-  h += '<div class="between" style="margin:2px 0 4px"><h2>' + esc(day.long) + '</h2></div><p class="small mute">' + n0(day.kcal) + ' kcal · ' + n0(day.p) + ' g protein · porsiyon ×' + n1(day.f) + ' · günün maliyeti ' + tl0(day.cost) + '</p>';
+  h += '<div class="between" style="margin:2px 0 4px"><h2>' + esc(day.long) + '</h2></div><p class="small mute">' + n0(day.kcal) + ' kcal · ' + n0(day.p) + ' g protein · porsiyon ×' + n1(day.f) + ' · günün maliyeti ' + tl0(day.cost) + '</p>' + (day.ek > 0 ? '<p class="small" style="margin-top:4px"><span class="tag g">Antrenman günü</span> porsiyonlar ' + n0(day.ek) + ' kcal büyütüldü</p>' : '');
   h += '<div class="card plain" style="padding:4px 14px;margin-top:10px">';
   day.meals.forEach((m) => { h += mealRow(menuDay, m, false); });
   h += '</div><div class="btns"><button class="btn" data-act="regen">Yeniden oluştur</button><button class="btn ghost" data-act="cheaper">Daha ucuz menü</button>' + (Object.keys(S.plan.locks || {}).length ? '<button class="btn line" data-act="unlock">Kilitleri aç (' + Object.keys(S.plan.locks).length + ')</button>' : '') + '</div>';
@@ -746,6 +746,17 @@ let sporGun = null; let spDraft = null; let PL = null;
 const YER_AD = { salon: 'Spor salonu', ev: 'Evde', karma: 'Karma' };
 const IC_DUMBBELL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9v6M6 7v10M18 7v10M21 9v6M6 12h12"/></svg>';
 function spOn() { return !!(S && S.spor && S.spor.aktif); }
+// Antrenman günlerinde menüye eklenecek kalori: kilo verirken yakılanın yarısı, korurken dörtte üçü, kas yaparken tamamı
+function syncEk() {
+  if (!S || !S.baslangic) return false;
+  const eski = JSON.stringify(S.antrenmanEk || null); let v = null;
+  if (spOn() && window.FSEX) {
+    const pay = { ver: 0.5, koru: 0.75, al: 1 }[S.profil.hedef] || 0.75; v = [];
+    for (let d = 0; d < 7; d++) { const t = iso(FS.addDays(parseISO(S.baslangic), d)); const s = FSEX.session(spN(), S.profil, t); v.push(s ? Math.round(s.kcal * pay / 10) * 10 : 0); }
+    if (v.every((x) => !x)) v = null;
+  }
+  S.antrenmanEk = v; return JSON.stringify(v) !== eski;
+}
 function spN() { return FSEX.norm(S.spor); }
 function mondayOf(isoS) { const d = parseISO(isoS); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return iso(d); }
 function spDone(t) { return ((S.spor && S.spor.kayit) || []).find((k) => k.t === t); }
@@ -800,7 +811,7 @@ function todaySporCard() {
   if (!spOn()) return '';
   const t = todayISO(); const s = FSEX.session(spN(), S.profil, t); const dn = spDone(t);
   if (!s) return '<div class="card plain"><div class="between"><h3>Bugün dinlenme günü</h3><button class="link" data-act="tab" data-v="spor">Plan</button></div><p class="small mute" style="margin-top:4px">20–30 dakika tempolu yürüyüş iyi gelir.</p></div>';
-  return '<div class="card"><div class="row" style="align-items:center;gap:12px">' + fxBox(s.bolum[1] && s.bolum[1].items[0] ? s.bolum[1].items[0].ex : 'squat', 'exfx lg') + '<div class="grow"><div class="slot small" style="color:var(--green);font-weight:600">Bugünün antrenmanı · ' + (s.yer === 'salon' ? 'Salonda' : 'Evde') + '</div><h3 style="margin-top:2px">' + esc(s.ad) + '</h3><div class="small mute">' + s.dk + ' dk · yaklaşık ' + s.kcal + ' kcal</div></div></div>' +
+  return '<div class="card"><div class="row" style="align-items:center;gap:12px">' + fxBox(s.bolum[1] && s.bolum[1].items[0] ? s.bolum[1].items[0].ex : 'squat', 'exfx lg') + '<div class="grow"><div class="slot small" style="color:var(--green);font-weight:600">Bugünün antrenmanı · ' + (s.yer === 'salon' ? 'Salonda' : 'Evde') + '</div><h3 style="margin-top:2px">' + esc(s.ad) + '</h3><div class="small mute">' + s.dk + ' dk · yaklaşık ' + s.kcal + ' kcal' + (S.antrenmanEk && S.antrenmanEk[todayIdx()] ? ' · menüne +' + S.antrenmanEk[todayIdx()] + ' kcal eklendi' : '') + '</div></div></div>' +
     (dn ? '<p class="small" style="margin-top:8px">Tamamladın ✓ ' + dn.dk + ' dk</p>' : '<div class="btns"><button class="btn sm" data-act="spbasla" data-d="' + t + '">Başla</button><button class="btn line sm" data-act="tab" data-v="spor">Hareketleri gör</button></div>') + '</div>';
 }
 function sEx(id, slot, tarih) {
@@ -1084,20 +1095,20 @@ document.addEventListener('click', (e) => {
     case 'wadd': sWeight(); break;
     case 'wsave': { const kg = +$('#wkg').value; if (kg > 25 && kg < 300) { S.kilo = (S.kilo || []).filter((x) => x.t !== todayISO()); S.kilo.push({ t: todayISO(), kg }); S.profil.kilo = kg; save(); closeSheet(); render(); toast('Kaydedildi. Hedeflerin yeni kilona göre güncellendi.'); } break; }
     case 'diyet': sDiet(); break;
-    case 'spkur': S.spor = FSEX.norm({ aktif: true, yer: v, gunler: [1, 3, 5], salonGunleri: v === 'karma' ? [1, 5] : [], sure: 30, seviye: 1 }); delete S.sporKapat; save(); render(); spDraft = null; sSpor(); break;
+    case 'spkur': S.spor = FSEX.norm({ aktif: true, yer: v, gunler: [1, 3, 5], salonGunleri: v === 'karma' ? [1, 5] : [], sure: 30, seviye: 1 }); delete S.sporKapat; syncEk(); save(); render(); spDraft = null; sSpor(); break;
     case 'spkapat': S.sporKapat = true; save(); render(); break;
     case 'spgun': sporGun = v; render(); break;
-    case 'spyer': { const t = b.dataset.d; S.spor.yerGun = S.spor.yerGun || {}; const sp0 = FSEX.norm(Object.assign({}, S.spor, { yerGun: {} })); const def = (FSEX.session(sp0, S.profil, t) || {}).yer; if (v === def) delete S.spor.yerGun[t]; else S.spor.yerGun[t] = v; if (S.spor.degis) delete S.spor.degis[t]; save(); render(); toast(v === 'salon' ? 'Bu gün salon antrenmanı' : 'Bu gün ev antrenmanı'); break; }
+    case 'spyer': { const t = b.dataset.d; S.spor.yerGun = S.spor.yerGun || {}; const sp0 = FSEX.norm(Object.assign({}, S.spor, { yerGun: {} })); const def = (FSEX.session(sp0, S.profil, t) || {}).yer; if (v === def) delete S.spor.yerGun[t]; else S.spor.yerGun[t] = v; if (S.spor.degis) delete S.spor.degis[t]; syncEk(); save(); render(); toast(v === 'salon' ? 'Bu gün salon antrenmanı' : 'Bu gün ev antrenmanı'); break; }
     case 'spbasla': plOpen(b.dataset.d); break;
     case 'spayar': spDraft = null; if (!S.spor) S.spor = FSEX.norm({ aktif: true }); sSpor(); break;
     case 'spd': { const f = b.dataset.f; spDraft[f] = f === 'sure' || f === 'seviye' ? +v : v; if (f === 'yer' && v === 'karma' && !(spDraft.salonGunleri || []).length) spDraft.salonGunleri = [spDraft.gunler[0], spDraft.gunler[spDraft.gunler.length - 1]].filter((x, i, a) => a.indexOf(x) === i); sSpor(); break; }
     case 'spdgun': { const g = +v; const i = spDraft.gunler.indexOf(g); if (i >= 0) { spDraft.gunler.splice(i, 1); spDraft.salonGunleri = (spDraft.salonGunleri || []).filter((x) => x !== g); } else spDraft.gunler.push(g); spDraft.gunler.sort((a, c) => ((a + 6) % 7) - ((c + 6) % 7)); sSpor(); break; }
     case 'spdsalon': { const g = +v; spDraft.salonGunleri = spDraft.salonGunleri || []; const i = spDraft.salonGunleri.indexOf(g); if (i >= 0) spDraft.salonGunleri.splice(i, 1); else spDraft.salonGunleri.push(g); sSpor(); break; }
     case 'spdsakat': { spDraft.sakat = spDraft.sakat || []; const i = spDraft.sakat.indexOf(v); if (i >= 0) spDraft.sakat.splice(i, 1); else spDraft.sakat.push(v); sSpor(); break; }
-    case 'spkaydet': { const eskiYer = S.spor && S.spor.yer; S.spor = FSEX.norm(spDraft); S.spor.degis = {}; if (eskiYer !== S.spor.yer) S.spor.yerGun = {}; } spDraft = null; delete S.sporKapat; save(); closeSheet(); sporGun = null; render(); toast('Antrenman planın güncellendi'); break;
+    case 'spkaydet': { const eskiYer = S.spor && S.spor.yer; S.spor = FSEX.norm(spDraft); S.spor.degis = {}; if (eskiYer !== S.spor.yer) S.spor.yerGun = {}; } syncEk(); spDraft = null; delete S.sporKapat; save(); closeSheet(); sporGun = null; render(); toast('Antrenman planın güncellendi'); break;
     case 'ex': sEx(v, s, b.dataset.d); break;
     case 'exswap': sExSwap(s, b.dataset.d); break;
-    case 'expick': { const t = b.dataset.d; S.spor.degis = S.spor.degis || {}; S.spor.degis[t] = S.spor.degis[t] || {}; if (v) S.spor.degis[t][s] = v; else delete S.spor.degis[t][s]; save(); closeSheet(); render(); toast(v ? FSEX.EXI[v].ad + ' eklendi' : 'Önerilen harekete dönüldü'); break; }
+    case 'expick': { const t = b.dataset.d; S.spor.degis = S.spor.degis || {}; S.spor.degis[t] = S.spor.degis[t] || {}; if (v) S.spor.degis[t][s] = v; else delete S.spor.degis[t][s]; syncEk(); save(); closeSheet(); render(); toast(v ? FSEX.EXI[v].ad + ' eklendi' : 'Önerilen harekete dönüldü'); break; }
     case 'fxtoggle': { const host = b.parentElement.querySelector('[data-fx]'); FSEX.toggle(host); break; }
     case 'plkapat': if (!PL) break; if (PL.i === 0 || PL.i >= PL.steps.length) plClose(false); else { clearInterval(PL.iv); PL.calisiyor = false; PL.erken = true; PL.i = PL.steps.length; plDraw(); } break;
     case 'plbitir': plClose(true); break;
@@ -1174,6 +1185,7 @@ function start(data) {
   S.tercih = S.tercih || {}; S.hane = S.hane && S.hane.length ? S.hane : [S.profil]; S.hane[0] = S.profil;
   if (window.FSHAVUZ) FSHAVUZ.durum(S);
   if (!S.plan) { genPlan(() => render()); return; }
+  if (syncEk()) save();
   ver++; render(); setTimeout(havuzSync, 1500); setTimeout(() => resmiYukle(false), 300);
 }
 window.addEventListener('online', () => havuzSync());

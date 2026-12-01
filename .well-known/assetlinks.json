@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.fitsepet.twa",
+        "sha256_cert_fingerprints": ["16:0A:CB:5E:A7:4B:93:08:1F:5E:6A:6F:C2:9A:00:E2:51:90:20:93:1E:20:1C:6A:6C:D2:DC:38:FF:73:26:CA"]
+      }
+    }]

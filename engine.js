@@ -321,14 +321,16 @@
     const pantry = new Float64Array(NI); if (state.kiler) for (const id in state.kiler) if (ING[id]) pantry[ING[id]._i] = Math.max(0, state.kiler[id].g || 0);
     const mode = state.profil.mod || 'dengeli';
     return { state, hh, prefs, markets, target, ptarget, slots, cand, candAll, recVec, recNut, pp, up, extras, pantry, mode,
-      teaSugarKcal: sugarG * 3.87, istah: istahOf(state, hh), budget: state.butce || 1200, strategy: state.strateji || 'iki', butceTipi: state.butceTipi || 'kasa' };
+      teaSugarKcal: sugarG * 3.87, ek: Array.isArray(state.antrenmanEk) ? state.antrenmanEk.map((x) => Math.max(0, Math.min(800, +x || 0))) : null, istah: istahOf(state, hh), budget: state.butce || 1200, strategy: state.strateji || 'iki', butceTipi: state.butceTipi || 'kasa' };
   }
 
   // gün çarpanı: günü hedef kaloriye oturt
-  function dayFactor(ctx, day) {
+  // antrenman günlerinde hedefe eklenen kalori (state.antrenmanEk: başlangıçtan itibaren 7 gün, ana kişi için)
+  function dayTarget(ctx, d) { return ctx.target + ((ctx.ek && ctx.ek[d]) || 0) / Math.max(1, ctx.hh.H); } // hane varsa ek kalori toplamda doğru kalsın
+  function dayFactor(ctx, day, d) {
     let k = ctx.teaSugarKcal;
     let base = 0; for (const s of ctx.slots) { const r = day[s]; if (r) base += ctx.recNut[r].k; }
-    const f = clamp((ctx.target - k) / Math.max(base, 1), 0.6, 1.9);
+    const f = clamp((dayTarget(ctx, d || 0) - k) / Math.max(base, 1), 0.6, 1.9);
     return f;
   }
 
@@ -388,7 +390,7 @@
     let pen = 0, keyif = 0; const HS = Math.max(1, ctx.hh.H);
     const use = {};
     for (let d = 0; d < 7; d++) {
-      const day = plan.days[d]; const f = dayFactor(ctx, day);
+      const day = plan.days[d]; const f = dayFactor(ctx, day, d); const tgt = dayTarget(ctx, d);
       let k = ctx.teaSugarKcal, p = 0, veg = 0;
       for (const s of ctx.slots) {
         const r = day[s]; if (!r) continue; const n = ctx.recNut[r]; k += n.k * f; p += n.p * f; veg += n.veg * f; keyif += (REC[r].l || 1) - 1;
@@ -397,10 +399,10 @@
         const key = (s === 'S2' ? 'S' : (s === 'O' || s === 'A') ? 'M' : s) + ':' + r; use[key] = (use[key] || 0) + (leftover ? 0.5 : 1);
       }
       // kalori sapması (sıkıştırma nedeniyle)
-      const dev = Math.abs(k - ctx.target) / ctx.target; if (dev > 0.05) pen += (dev - 0.05) * ctx.target * 0.6 * HS;
+      const dev = Math.abs(k - tgt) / tgt; if (dev > 0.05) pen += (dev - 0.05) * tgt * 0.6 * HS;
       const ps = ctx.ptarget - p; if (ps > 0) pen += ps * (ctx.mode === 'sporcu' ? 9 : ctx.mode === 'butce' ? 3 : 4) * HS;
       if (veg < 400) pen += (400 - veg) * 0.06 * HS;
-      if (detail) days.push({ f, k, p, veg });
+      if (detail) days.push({ f, k, p, veg, tgt });
     }
     // çeşitlilik
     const vw = ctx.mode === 'butce' ? 0.6 : ctx.mode === 'sporcu' ? 0.9 : 1.2;
@@ -507,7 +509,7 @@
         meals.push({ slot: s, slotAd: SLOT_NAMES[s], id: rid, ad: r.ad, f: dd.f, kcal: n.k * dd.f, p: n.p * dd.f, c: n.c * dd.f, y: n.y * dd.f, cost: mcost, ing, leftover, d: r.d, locked: !!(plan.locks && plan.locks[d + s]) });
       }
       const date = addDays(start, d);
-      return { i: d, date, label: dayLabel(date), long: dateLong(date), kcal: dd.k, p: dd.p, veg: dd.veg, f: dd.f, meals, cost };
+      return { i: d, date, label: dayLabel(date), long: dateLong(date), kcal: dd.k, p: dd.p, veg: dd.veg, f: dd.f, meals, cost, target: dd.tgt, ek: Math.round(dd.tgt - ctx.target) };
     });
     // alışveriş listesi
     const usedIn = {}; plan.days.forEach((day, d) => ctx.slots.forEach((s) => { const r = day[s]; if (!r) return; for (const [id] of ingredientsOf(REC[r], ctx.prefs)) { (usedIn[id] = usedIn[id] || new Set()).add(REC[r].ad); } }));
