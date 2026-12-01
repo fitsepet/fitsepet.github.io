@@ -3,7 +3,7 @@
 'use strict';
 const FS = window.FS, D = FS.D;
 const KEY = 'fitsepet.v1';
-const SURUM = '1.3';
+const SURUM = '1.4';
 const SURUM_TARIH = '1 Aralık 2026';
 let installEvt = null;
 const standalone = () => { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } };
@@ -139,7 +139,7 @@ function demoState() {
     s.fisler.push({ id: 'o' + i, market: m, tarih: iso(dt), toplam: Math.round(toplam * 100) / 100, kalemler: lines, ornek: true });
   });
   [[-35, 89.6], [-28, 89.2], [-21, 88.9], [-14, 88.6], [-7, 88.3], [0, 88.0]].forEach(([off, kg]) => { const dt = new Date(now); dt.setDate(dt.getDate() + off); s.kilo.push({ t: iso(dt), kg, ornek: true }); });
-  s.spor = FSEX.norm({ aktif: true, yer: 'karma', gunler: [1, 3, 5], salonGunleri: [1, 5], sure: 45, seviye: 2, evEkipman: ['dambil'], sakat: [] });
+  s.spor = FSEX.norm({ aktif: true, yer: 'karma', gunler: [1, 3, 5], salonGunleri: [1, 5], sure: 45, seviye: 2, evEkipman: ['dambil'], sakat: [], hedefBolge: ['gobek', 'kalca'] });
   return s;
 }
 
@@ -432,7 +432,7 @@ function afterRender() {
 }
 
 // ---------- alt sayfalar ----------
-function openSheet(html) { $('#sheetBody').innerHTML = html; $('#sheet').hidden = false; $('#sheet .panel').scrollTop = 0; if (window.FSEX) FSEX.mountAll($('#sheetBody')); }
+function openSheet(html) { $('#sheetBody').dataset.lib = ''; $('#sheetBody').innerHTML = html; $('#sheet').hidden = false; $('#sheet .panel').scrollTop = 0; if (window.FSEX) FSEX.mountAll($('#sheetBody')); }
 function closeSheet() { $('#sheet').hidden = true; $('#sheetBody').innerHTML = ''; }
 function shead(title, sub) { return '<div class="shead"><div><h2>' + title + '</h2>' + (sub ? '<div class="small mute" style="margin-top:4px">' + sub + '</div>' : '') + '</div><button class="iconbtn" data-act="close" aria-label="Kapat">' + IC.x + '</button></div>'; }
 
@@ -762,8 +762,9 @@ function mondayOf(isoS) { const d = parseISO(isoS); d.setDate(d.getDate() - ((d.
 function spDone(t) { return ((S.spor && S.spor.kayit) || []).find((k) => k.t === t); }
 function fxBox(id, cls, off) { return '<div class="' + (cls || 'exfx') + '" data-fx="' + id + '"' + (off ? ' data-off="' + off + '"' : '') + ' aria-hidden="' + (cls === 'exfx' ? 'true' : 'false') + '"></div>'; }
 function exRow(it, tarih, i) {
-  const e = FSEX.EXI[it.ex];
-  return '<div class="exrow">' + fxBox(it.ex, 'exfx', i * 370) + '<button class="open" data-act="ex" data-v="' + it.ex + '" data-s="' + it.slot + '" data-d="' + tarih + '"><div class="nm">' + esc(e.ad) + '</div><div class="meta">' + esc(FSEX.dozMetni(it)) + (it.din ? ' · ' + it.din + ' sn dinlenme' : '') + '</div></button>' +
+  const e = FSEX.EXI[it.ex]; const ds = it.destek && FSEX.DESTEK[it.destek]; const vg = it.vurgu && FSEX.HEDEF_BOLGE[it.vurgu];
+  const rozet = ds ? '<span class="tag sky">' + esc(ds.kisa) + '</span>' : vg ? '<span class="tag g">Hedef: ' + esc(vg.ad) + '</span>' : '';
+  return '<div class="exrow' + (ds ? ' destek' : '') + '">' + fxBox(it.ex, 'exfx', i * 370) + '<button class="open" data-act="ex" data-v="' + it.ex + '" data-s="' + it.slot + '" data-d="' + tarih + '"><div class="nm">' + esc(e.ad) + '</div><div class="meta">' + esc(FSEX.dozMetni(it)) + (it.din ? ' · ' + it.din + ' sn dinlenme' : '') + '</div><div class="kas">' + rozet + '<span>' + esc(FSEX.kasMetni(e)) + '</span></div></button>' +
     (tarih ? '<button class="iconbtn" data-act="exswap" data-s="' + it.slot + '" data-d="' + tarih + '" aria-label="' + esc(e.ad) + ' hareketini değiştir">' + IC.swap + '</button>' : '') + '</div>';
 }
 function sporKurKart() {
@@ -792,8 +793,11 @@ function vSpor() {
       (dn ? '<p class="small" style="margin-top:10px">Tamamlandı · ' + dn.dk + ' dk · yaklaşık ' + dn.kcal + ' kcal</p>' : '') +
       '<button class="btn block light" style="margin-top:12px" data-act="spbasla" data-d="' + sporGun + '">' + (dn ? 'Yeniden yap' : 'Antrenmanı başlat') + '</button></div>';
     s.notlar.forEach((n) => { h += '<div class="warn">' + esc(n) + '</div>'; });
+    h += bolgeKart(s, sp);
     s.bolum.forEach((b) => {
-      h += '<div class="section"><h2>' + esc(b.ad) + '</h2><span class="small mute">' + Math.round(b.items.reduce((t, x) => t + FSEX.itemSaniye(x), 0) / 60) + ' dk</span></div><div class="card plain" style="padding:2px 12px">';
+      h += '<div class="section"><h2' + (b.id === 'destek' ? ' class="skyh"' : '') + '>' + esc(b.ad) + '</h2><span class="small mute">' + Math.round(b.items.reduce((t, x) => t + FSEX.itemSaniye(x), 0) / 60) + ' dk</span></div>';
+      if (b.id === 'destek') s.destekNot.forEach((d) => { h += '<div class="infob"><p>' + esc(d.not) + '</p><details><summary>Ne zaman doktora gitmeli?</summary><p>' + esc(d.uyari) + '</p></details></div>'; });
+      h += '<div class="card plain" style="padding:2px 12px">';
       b.items.forEach((it, i) => { h += exRow(it, sporGun, i); });
       h += '</div>';
     });
@@ -802,9 +806,32 @@ function vSpor() {
     h += '<div class="card plain" style="padding:2px 12px">' + [{ ex: 'yuruyus', set: 1, dk: 25, slot: 'r0' }, { ex: 'hamstring', set: 1, sn: 30, slot: 'r1' }, { ex: 'cocukpozu', set: 1, sn: 30, slot: 'r2' }].map((it, i) => exRow(it, null, i)).join('') + '</div>';
   }
   h += '<div class="card" style="margin-top:14px"><div class="between"><h3>Bu hafta</h3><span class="num">' + yap + ' / ' + plan + ' antrenman</span></div><div class="meter" style="margin-top:10px"><i style="width:' + (plan ? Math.min(100, yap / plan * 100) : 0) + '%"></i></div>' +
-    '<div class="btns"><button class="btn line sm" data-act="spayar">Antrenman ayarları</button></div></div>';
+    '<div class="btns"><button class="btn line sm" data-act="spayar">Antrenman ayarları</button><button class="btn line sm" data-act="lib">Tüm hareketler</button></div></div>';
+  h += haftaBolgeKart(week, sp);
   h += '<p class="tiny mute" style="margin:4px 2px 12px">Göğüs ağrısı, baş dönmesi, nefes darlığı ya da keskin bir ağrı olursa hemen dur. Kalp, tansiyon, ameliyat sonrası gibi durumlarda başlamadan önce doktoruna danış.</p>';
   return h;
+}
+const BM_LEG = '<div class="bmleg"><span><i class="bm-p"></i>Ana çalışan</span><span><i class="bm-s"></i>Yardımcı</span></div>';
+// günün antrenmanında çalışan bölgeler + seçili hedef bölgeler
+function bolgeKart(s, sp) {
+  const ad = (a) => a.map((b) => FSEX.BOLGE[b]).join(', ');
+  let h = '<div class="card plain bmcard"><div class="between"><h3>Çalışan bölgeler</h3><button class="link" data-act="spbolge">Hedef bölge</button></div>' +
+    '<div class="bmrow">' + FSEX.bodyMap({ p: s.bolge.p, s: s.bolge.s, cls: 'sm', aria: 'Bugün çalışan bölgeler: ' + ad(s.bolge.p) }) + '</div>' + BM_LEG +
+    '<p class="small" style="margin-top:8px"><b>Ana:</b> ' + esc(ad(s.bolge.p) || 'Kardiyo') + (s.bolge.s.length ? '<br><span class="mute"><b>Yardımcı:</b> ' + esc(ad(s.bolge.s)) + '</span>' : '') + '</p>';
+  if (sp.hedefBolge.length) h += '<p class="tiny mute" style="margin-top:8px">Hedef bölgelerin: ' + esc(sp.hedefBolge.map((k) => FSEX.HEDEF_BOLGE[k].ad).join(', ')) + (s.vurgu.length ? '. Bugün bunlar için ' + s.vurgu.length + ' ek hareket var (yeşil "Hedef" etiketli).' : '. Bugünkü antrenman tipine uymadığı için ek hareket yok; uygun günlerde eklenir.') + '</p>';
+  return h + '</div>';
+}
+function haftaBolgeKart(week, sp) {
+  const H = FSEX.bolgeHacim(week.map((d) => d.s)); const lv = {}; Object.keys(H.set).forEach((b) => { lv[b] = FSEX.lvOf(H.set[b]); });
+  const sirali = Object.keys(FSEX.BOLGE).map((b) => [b, H.set[b] || 0]).sort((a, c) => c[1] - a[1]);
+  const max = Math.max(1, sirali[0][1]);
+  let h = '<div class="card plain bmcard"><h3>Haftalık bölge dağılımı</h3><p class="tiny mute" style="margin-top:4px">Ana çalışan kas 1 set, yardımcı kas yarım set sayılır. Bir kas için haftada 10 set ve üstü yüksek sayılır.</p>' +
+    '<div class="bmrow">' + FSEX.bodyMap({ lv, aria: 'Bu hafta bölgelere düşen set sayısı' }) + '</div>' +
+    '<div class="bmleg"><span><i class="bm-l1"></i>Az</span><span><i class="bm-l2"></i>Orta</span><span><i class="bm-l3"></i>Çok</span><span><i class="bm-l4"></i>10+ set</span></div>';
+  h += '<details style="margin-top:10px"><summary class="small">Bölge bölge set sayıları</summary><div class="setlist">' + sirali.map(([b, n]) => '<div class="setrow"><span>' + esc(FSEX.BOLGE[b]) + '</span><div class="meter"><i style="width:' + Math.round(n / max * 100) + '%"></i></div><b class="num">' + (Math.round(n * 2) / 2).toString().replace('.', ',') + '</b></div>').join('') + '</div></details>';
+  if (H.kardiyoDk) h += '<p class="small" style="margin-top:8px">Kardiyo: bu hafta yaklaşık <b>' + H.kardiyoDk + ' dk</b></p>';
+  if (sp.hedefBolge.length) h += '<div class="note" style="margin-top:10px"><b>Hedef bölgelerin:</b> ' + esc(sp.hedefBolge.map((k) => FSEX.HEDEF_BOLGE[k].ad).join(', ')) + '. Yağ belirli bir bölgeden eritilemez; kalori açığıyla tüm vücuttan azalır. Bu bölgelerin kaslarına ek hareket eklendi; yağ azaldıkça o bölge daha sıkı görünür.</div>';
+  return h + '</div>';
 }
 function todaySporCard() {
   if (!S.spor) return S.sporKapat ? '' : '<div class="card"><div class="between"><h3>Antrenman planı ekle</h3><button class="link" data-act="spkapat">Kapat</button></div><p class="small" style="margin-top:6px">Spor salonunda, evde ya da karma; hedefine göre haftalık plan ve animasyonlu hareketler.</p><div class="btns"><button class="btn sm" data-act="tab" data-v="spor">Planımı kur</button></div></div>';
@@ -814,26 +841,58 @@ function todaySporCard() {
   return '<div class="card"><div class="row" style="align-items:center;gap:12px">' + fxBox(s.bolum[1] && s.bolum[1].items[0] ? s.bolum[1].items[0].ex : 'squat', 'exfx lg') + '<div class="grow"><div class="slot small" style="color:var(--green);font-weight:600">Bugünün antrenmanı · ' + (s.yer === 'salon' ? 'Salonda' : 'Evde') + '</div><h3 style="margin-top:2px">' + esc(s.ad) + '</h3><div class="small mute">' + s.dk + ' dk · yaklaşık ' + s.kcal + ' kcal' + (S.antrenmanEk && S.antrenmanEk[todayIdx()] ? ' · menüne +' + S.antrenmanEk[todayIdx()] + ' kcal eklendi' : '') + '</div></div></div>' +
     (dn ? '<p class="small" style="margin-top:8px">Tamamladın ✓ ' + dn.dk + ' dk</p>' : '<div class="btns"><button class="btn sm" data-act="spbasla" data-d="' + t + '">Başla</button><button class="btn line sm" data-act="tab" data-v="spor">Hareketleri gör</button></div>') + '</div>';
 }
-function sEx(id, slot, tarih) {
-  const e = FSEX.EXI[id]; if (!e) return;
-  let h = shead(esc(e.ad), esc(e.kas.join(', ')) + ' · ' + (e.yer.length > 1 ? 'Salon ya da ev' : e.yer[0] === 'salon' ? 'Spor salonu' : 'Ev'));
-  h += '<div class="fxbig">' + fxBox(id, 'exfx xl') + '<button class="iconbtn fxplay" data-act="fxtoggle" aria-label="Animasyonu durdur ya da başlat"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg></button></div>';
+function sEx(id, slot, tarih, kutuphane) {
+  const e = FSEX.EXI[id]; if (!e) return; if (!kutuphane) LIB = null;
+  let h = shead(esc(e.ad), esc(FSEX.kasMetni(e)) + ' · ' + (e.yer.length > 1 ? 'Salon ya da ev' : e.yer[0] === 'salon' ? 'Spor salonu' : 'Ev'));
+  h += '<div class="fxbig' + (slot && slot[0] === 'd' ? ' destek' : '') + '">' + fxBox(id, 'exfx xl') + '<button class="iconbtn fxplay" data-act="fxtoggle" aria-label="Animasyonu durdur ya da başlat"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg></button></div>';
   const ek = { dambil: 'Dambıl', sandalye: 'Sağlam sandalye', duvar: 'Duvar', basamak: 'Basamak', mat: 'Mat' };
-  const tags = e.ekip.map((x) => ek[x]).filter(Boolean).concat(e.props.some((p) => ['legpress', 'kabloRow', 'kabloUst', 'pulldown', 'kosubandi', 'bisiklet'].includes(p)) ? ['Makine'] : []).concat(e.props.some((p) => p.startsWith('halter')) ? ['Halter'] : []);
-  h += '<div class="chips" style="gap:6px;margin-top:10px">' + tags.map((t) => '<span class="tag">' + esc(t) + '</span>').join('') + '<span class="tag ' + (e.etki === 'yuksek' ? 't' : 'g') + '">' + (e.etki === 'yuksek' ? 'Zıplamalı' : e.etki === 'orta' ? 'Orta etki' : 'Düşük etki') + '</span>' + (e.sev > 1 ? '<span class="tag w">' + (e.sev === 3 ? 'İleri' : 'Orta') + ' seviye</span>' : '') + '</div>';
+  const tags = e.ekip.map((x) => ek[x]).filter(Boolean).concat(e.mak ? ['Makine'] : []).concat(e.props.some((p) => p.startsWith('halter')) || e.id === 'hipthrust' ? ['Halter'] : []).concat(e.tek ? ['Tek taraf'] : []);
+  h += '<div class="chips" style="gap:6px;margin-top:10px">' + FSEX.destekOf(id).map((k) => '<span class="tag sky">' + esc(FSEX.DESTEK[k].kisa) + ' önerilir</span>').join('') + tags.map((t) => '<span class="tag">' + esc(t) + '</span>').join('') + '<span class="tag ' + (e.etki === 'yuksek' ? 't' : 'g') + '">' + (e.etki === 'yuksek' ? 'Zıplamalı' : e.etki === 'orta' ? 'Orta etki' : 'Düşük etki') + '</span>' + (e.sev > 1 ? '<span class="tag w">' + (e.sev === 3 ? 'İleri' : 'Orta') + ' seviye</span>' : '') + '</div>';
+  if (e.kb.length || e.ki.length) {
+    h += '<h3 style="margin-top:14px">Çalıştırdığı bölgeler</h3><div class="bmrow">' + FSEX.bodyMap({ p: e.kb, s: e.ki, cls: 'sm', aria: e.ad + ': ' + FSEX.kasMetni(e, true) }) + '</div>' + BM_LEG +
+      '<p class="small" style="margin-top:6px"><b>Ana:</b> ' + esc(e.kb.map((b) => FSEX.BOLGE[b]).join(', ') || '—') + (e.ki.length ? '<br><span class="mute"><b>Yardımcı:</b> ' + esc(e.ki.map((b) => FSEX.BOLGE[b]).join(', ')) + '</span>' : '') + '</p>';
+  }
   h += '<h3 style="margin-top:14px">Nasıl yapılır</h3><ol class="steps2">' + e.nasil.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ol>';
   h += '<div class="note"><b>Sık hata:</b> ' + esc(e.hata) + '</div>';
   if (e.stres.length) h += '<p class="tiny mute">' + esc(e.stres.map((x) => ({ diz: 'diz', bel: 'bel', omuz: 'omuz' })[x]).join(', ')) + ' bölgesine yük bindirir; ağrı hissedersen dur ve değiştir.</p>';
   if (slot && tarih) h += '<div class="btns"><button class="btn line" data-act="exswap" data-s="' + slot + '" data-d="' + tarih + '">Bu hareketi değiştir</button></div>';
+  else if (LIB) h += '<div class="btns"><button class="btn line" data-act="lib">Tüm hareketlere dön</button></div>';
   openSheet(h);
 }
 function sExSwap(slot, tarih) {
   const sp = spN(); const alts = FSEX.alternatives(sp, S.profil, tarih, slot);
-  let h = shead('Hareketi değiştir', 'Aynı kas grubunu çalıştıran, bu güne uygun seçenekler');
+  let h = shead('Hareketi değiştir', 'Aynı bölgeyi çalıştıran, bu güne uygun seçenekler');
   if (!alts.length) h += '<p class="small mute">Bu gün ve ayarlarla başka uygun hareket yok.</p>';
-  h += '<div class="card plain" style="padding:2px 12px">' + alts.map((id, i) => { const e = FSEX.EXI[id]; return '<div class="exrow">' + fxBox(id, 'exfx', i * 300) + '<button class="open" data-act="expick" data-v="' + id + '" data-s="' + slot + '" data-d="' + tarih + '"><div class="nm">' + esc(e.ad) + '</div><div class="meta">' + esc(e.kas.join(', ')) + '</div></button></div>'; }).join('') + '</div>';
+  h += '<div class="card plain" style="padding:2px 12px">' + alts.map((id, i) => { const e = FSEX.EXI[id]; return '<div class="exrow">' + fxBox(id, 'exfx', i * 300) + '<button class="open" data-act="expick" data-v="' + id + '" data-s="' + slot + '" data-d="' + tarih + '"><div class="nm">' + esc(e.ad) + '</div><div class="meta">' + esc(FSEX.kasMetni(e)) + (e.mak ? ' · makine' : '') + '</div></button></div>'; }).join('') + '</div>';
   if (S.spor.degis && S.spor.degis[tarih] && S.spor.degis[tarih][slot]) h += '<div class="btns"><button class="btn line sm" data-act="expick" data-v="" data-s="' + slot + '" data-d="' + tarih + '">Önerilen harekete dön</button></div>';
   openSheet(h);
+}
+// hareket kütüphanesi: bölgeye ve yere göre süz
+let LIB = null;
+function sLib() {
+  LIB = LIB || { g: 'hepsi', y: 'hepsi' };
+  const G = FSEX.BOLGE_GRUP.find((x) => x.id === LIB.g); const yerOk = (e) => LIB.y === 'hepsi' || e.yer.includes(LIB.y);
+  let liste;
+  if (LIB.g === 'destek') liste = FSEX.EX.filter((e) => FSEX.destekOf(e.id).length && yerOk(e));
+  else liste = FSEX.EX.filter((e) => e.kalip !== 'isinma' && yerOk(e) && (!G || (G.id === 'kardiyo' ? e.kardiyo : !e.kardiyo && e.kb.some((b) => G.b.includes(b)))))
+    .sort((a, c) => (G && G.id !== 'kardiyo' ? (G.b.includes(c.kb[0]) ? 1 : 0) - (G.b.includes(a.kb[0]) ? 1 : 0) : 0));
+  let h = shead('Tüm hareketler', FSEX.EX.length + ' hareket · bölgeye göre süz');
+  h += '<div class="seg" role="group" aria-label="Nerede">' + [['hepsi', 'Hepsi'], ['salon', 'Salon'], ['ev', 'Ev']].map(([k, l]) => '<button data-act="liby" data-v="' + k + '" aria-pressed="' + (LIB.y === k) + '">' + l + '</button>').join('') + '</div>';
+  h += '<div class="chips" style="margin-top:10px">' + [['hepsi', 'Tümü']].concat(FSEX.BOLGE_GRUP.map((x) => [x.id, x.ad])).concat([['destek', 'Bel, diz, omuz için']]).map(([k, l]) => '<button class="chip" data-act="libg" data-v="' + k + '" aria-pressed="' + (LIB.g === k) + '">' + esc(l) + '</button>').join('') + '</div>';
+  if (G && G.b.length) h += '<div class="bmrow" style="margin-top:10px">' + FSEX.bodyMap({ p: G.b, cls: 'xs', aria: G.ad }) + '</div>';
+  h += '<p class="small mute" style="margin-top:10px">' + liste.length + ' hareket</p><div class="card plain" style="padding:2px 12px">' + liste.map((e, i) => { const ds = FSEX.destekOf(e.id); return '<div class="exrow' + (LIB.g === 'destek' ? ' destek' : '') + '">' + fxBox(e.id, 'exfx', (i % 6) * 300) + '<button class="open" data-act="libex" data-v="' + e.id + '"><div class="nm">' + esc(e.ad) + '</div><div class="meta">' + esc(FSEX.kasMetni(e)) + '</div><div class="kas">' + (e.mak ? '<span class="tag">Makine</span>' : '') + ds.map((k) => '<span class="tag sky">' + esc(FSEX.DESTEK[k].kisa) + '</span>').join('') + '<span>' + (e.yer.length > 1 ? 'Salon ya da ev' : e.yer[0] === 'salon' ? 'Salon' : 'Ev') + '</span></div></button></div>'; }).join('') + '</div>';
+  const acik = !$('#sheet').hidden && $('#sheetBody').dataset.lib === '1'; const sc = acik ? $('#sheet .panel').scrollTop : 0;
+  openSheet(h); $('#sheetBody').dataset.lib = '1'; if (acik) $('#sheet .panel').scrollTop = sc;
+}
+// hedef bölge ve rahatsızlık seçicileri (ayarlar ve kurulum ortak)
+const RAHATSIZLIK = [['bel', 'Bel', 'ağrı, bel boşluğu, fıtık'], ['diz', 'Diz', ''], ['omuz', 'Omuz', '']];
+function hedefChips(sec, act) {
+  return '<div class="chips">' + Object.keys(FSEX.HEDEF_BOLGE).map((k) => '<button class="chip" data-act="' + act + '" data-v="' + k + '" aria-pressed="' + sec.includes(k) + '">' + esc(FSEX.HEDEF_BOLGE[k].ad) + '</button>').join('') + '</div>' +
+    '<p class="tiny mute" style="margin-top:6px">En fazla 3 bölge. Yağ belirli bir bölgeden eritilemez, kalori açığıyla tüm vücuttan azalır. Seçtiğin bölgelerin kaslarına ek hareket eklenir; yağ azaldıkça o bölge daha sıkı görünür.</p>';
+}
+function sakatChips(sec, act) {
+  return '<div class="chips">' + RAHATSIZLIK.map(([k, l, a]) => '<button class="chip" data-act="' + act + '" data-v="' + k + '" aria-pressed="' + sec.includes(k) + '">' + l + (a ? ' <span class="chipalt">(' + a + ')</span>' : '') + '</button>').join('') + '</div>' +
+    '<p class="tiny mute" style="margin-top:6px">Seçtiğin bölgeyi zorlayan hareketler plana konmaz; yerine o bölgeyi destekleyen hareketler mavi renkte ayrı bir bölüm olarak eklenir. Bunlar tedavinin yerini tutmaz; tanılı bir rahatsızlığın varsa önce doktoruna ya da fizyoterapistine danış.</p>';
 }
 function sSpor() {
   if (!spDraft) spDraft = JSON.parse(JSON.stringify(spN()));
@@ -845,8 +904,10 @@ function sSpor() {
   if (d.yer === 'karma') h += '<label class="f" style="margin-top:12px"><span>Salona gittiğin günler</span></label><div class="chips">' + d.gunler.map((g) => '<button class="chip" data-act="spdsalon" data-v="' + g + '" aria-pressed="' + (d.salonGunleri || []).includes(g) + '">' + G[g] + '</button>').join('') + '</div><p class="tiny mute" style="margin-top:6px">Seçmediğin antrenman günleri evde yapılır. Bir günü tek seferlik değiştirmek için o günün kartındaki Salonda/Evde düğmesini kullan.</p>';
   h += '<label class="f" style="margin-top:12px"><span>Bir antrenman ne kadar sürsün?</span>' + seg('sure', [[20, '20 dk'], [30, '30 dk'], [45, '45 dk'], [60, '60 dk']], d.sure) + '</label>';
   h += '<label class="f"><span>Seviyen</span>' + seg('seviye', [[1, 'Yeni'], [2, 'Orta'], [3, 'İleri']], d.seviye) + '</label>';
-  h += '<label class="toggle"><span>Evde dambılım var</span><input type="checkbox" data-spx="dambil"' + ((d.evEkipman || []).includes('dambil') ? ' checked' : '') + '></label>';
-  h += '<label class="f"><span>Ağrıyan ya da sakat bölgen</span></label><div class="chips">' + [['diz', 'Diz'], ['bel', 'Bel'], ['omuz', 'Omuz']].map(([k, l]) => '<button class="chip" data-act="spdsakat" data-v="' + k + '" aria-pressed="' + (d.sakat || []).includes(k) + '">' + l + '</button>').join('') + '</div><p class="tiny mute" style="margin-top:6px">Seçtiğin bölgeye yük bindiren hareketler plana konmaz.</p>';
+  if (d.yer !== 'salon') h += '<label class="toggle"><span>Evde dambılım var</span><input type="checkbox" data-spx="dambil"' + ((d.evEkipman || []).includes('dambil') ? ' checked' : '') + '></label>';
+  if (d.yer !== 'ev') h += '<label class="toggle"><span>Salonda makineleri öncele<br><span class="tiny mute">Kapalıysa önce halter ve dambıl hareketleri gelir</span></span><input type="checkbox" data-spx="makine"' + (d.makine !== false ? ' checked' : '') + '></label>';
+  h += '<label class="f" id="hbsec" style="margin-top:12px"><span>Nereden incelmek, sıkılaşmak istiyorsun?</span></label>' + hedefChips(d.hedefBolge || [], 'spdhb');
+  h += '<label class="f" style="margin-top:14px"><span>Ağrın ya da rahatsızlığın var mı?</span></label>' + sakatChips(d.sakat || [], 'spdsakat');
   h += '<label class="toggle"><span>Antrenman planı açık</span><input type="checkbox" data-spx="aktif"' + (d.aktif ? ' checked' : '') + '></label>';
   if (d.gunler.length < 2 || d.gunler.length > 6) h += '<div class="warn">Haftada 2 ile 6 gün arasında seç.</div>';
   h += '<div class="btns"><button class="btn" data-act="spkaydet"' + (d.gunler.length < 2 || d.gunler.length > 6 ? ' disabled' : '') + '>Kaydet</button><button class="btn line" data-act="close">Vazgeç</button></div>';
@@ -918,10 +979,10 @@ function plDraw() {
     F.innerHTML = h; FSEX.mountAll(F); return;
   }
   const it = st.it; const e = FSEX.EXI[it.ex]; const zamanli = !!(it.sn || it.dk); const tot = it.dk ? it.dk * 60 : it.sn;
-  const agir = e.tip === 'tekrar' && e.props.some((p) => p.startsWith('dambil') || p.startsWith('halter') || ['legpress', 'kabloRow', 'kabloUst', 'pulldown'].includes(p));
+  const agir = e.tip === 'tekrar' && (e.agir === true || (e.agir !== false && (e.mak || e.props.some((p) => p.startsWith('dambil') || p.startsWith('halter')))));
   const son = (S.spor.son || {})[it.ex] || {};
-  h += '<div class="plbody"><div class="small" style="color:var(--green);font-weight:600">' + esc(st.bolum) + (it.set > 1 ? ' · Set ' + st.set + '/' + it.set : '') + '</div><h1 style="margin-top:4px">' + esc(e.ad) + '</h1>' +
-    '<div class="fxbig">' + fxBox(it.ex, 'exfx xl') + '</div>' +
+  h += '<div class="plbody"><div class="small" style="color:var(' + (it.destek ? '--sky' : '--green') + ');font-weight:600">' + esc(st.bolum) + (it.set > 1 ? ' · Set ' + st.set + '/' + it.set : '') + '</div><h1 style="margin-top:4px">' + esc(e.ad) + '</h1>' +
+    '<div class="fxbig' + (it.destek ? ' destek' : '') + '">' + fxBox(it.ex, 'exfx xl') + '</div>' +
     (zamanli ? '<div class="plring" id="plring" style="--p:' + (PL.kalan == null ? 1 : PL.kalan / tot) + '"><span id="plt">' + fmtSn(PL.kalan == null ? tot : PL.kalan) + '</span></div>' : '<div class="pltarget">' + esc(String(it.tekrar)) + '<span>tekrar</span></div>') +
     (agir ? '<div class="grid2" style="margin-top:10px"><label class="f"><span>Ağırlık (kg)</span><input class="in" type="number" inputmode="decimal" step="0.5" min="0" data-plk="kg" value="' + (son.kg || '') + '" placeholder="isteğe bağlı"></label><label class="f"><span>Yaptığın tekrar</span><input class="in" type="number" inputmode="numeric" min="0" data-plk="tekrar" value="' + (son.tekrar || '') + '" placeholder="isteğe bağlı"></label></div>' + (son.kg ? '<p class="tiny mute">Geçen sefer ' + n1(son.kg) + ' kg × ' + (son.tekrar || '?') + '. Tekrar aralığının üstüne çıkarsan ağırlığı biraz artır.</p>' : '') : '') +
     '<ul class="cues">' + e.nasil.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul></div>' +
@@ -935,7 +996,7 @@ function startOnboarding() {
   OB = { step: 0, p: { ad: '', cinsiyet: 'k', yas: 30, boy: 165, kilo: 70, aktivite: 1.375, hedef: 'ver', mod: 'dengeli', hedefKilo: null, gebelik: false, kronik: false }, hane: [],
     t: { diyet: 'hepsi', balikYok: false, kirmiziYok: false, alerji: [], sevmem: [], cay: 4, seker: 1, su: 'musluk', pisirmeYagi: 'aycicek', maxDakika: 0 },
     butce: 1500, butceTipi: 'kasa', marketler: ['bim', 'a101', 'sok', 'migros'], strateji: 'iki', temel: true, minB: null,
-    spor: { yer: 'ev', gun: 3, sure: 30, seviye: 1, dambil: false, sakat: [] } };
+    spor: { yer: 'ev', gun: 3, sure: 30, seviye: 1, dambil: false, sakat: [], hb: [] } };
   drawOB();
 }
 const OB_STEPS = 7;
@@ -984,7 +1045,8 @@ function drawOB() {
         '<label class="f"><span>Seviyen</span>' + segS('seviye', [[1, 'Yeni başlıyorum'], [2, 'Orta'], [3, 'İleri']], sp.seviye) + '</label>' +
         '<label class="f"><span>Bir antrenman ne kadar sürsün?</span>' + segS('sure', [[20, '20 dk'], [30, '30 dk'], [45, '45 dk'], [60, '60 dk']], sp.sure) + '</label>' +
         (sp.yer !== 'salon' ? '<label class="toggle"><span>Evde dambılım var</span><input type="checkbox" data-obs="dambil"' + (sp.dambil ? ' checked' : '') + '></label>' : '') +
-        '<h3 style="margin-top:14px">Ağrıyan ya da sakat bölgen var mı?</h3><div class="chips" style="margin-top:8px">' + [['diz', 'Diz'], ['bel', 'Bel'], ['omuz', 'Omuz']].map(([k, l]) => '<button class="chip" data-act="obspsakat" data-v="' + k + '" aria-pressed="' + sp.sakat.includes(k) + '">' + l + '</button>').join('') + '</div>' +
+        '<h3 style="margin-top:14px">Nereden incelmek, sıkılaşmak istiyorsun?</h3><div style="margin-top:8px">' + hedefChips(sp.hb, 'obsphb') + '</div>' +
+        '<h3 style="margin-top:14px">Ağrın ya da rahatsızlığın var mı?</h3><div style="margin-top:8px">' + sakatChips(sp.sakat, 'obspsakat') + '</div>' +
         (sp.yer === 'karma' ? '<p class="tiny mute" style="margin-top:10px">Karma planda ilk ve son antrenman günü salonda, diğerleri evde olur. Salon günlerini sonra değiştirebilirsin.</p>' : '');
     }
   } else if (o.step === 6) {
@@ -1006,7 +1068,7 @@ function drawOB() {
 function obSpor(sp) {
   if (!sp || sp.yer === 'yok') return { aktif: false, yer: 'ev', gunler: [1, 3, 5] };
   const g = FSEX.DEF_GUN[sp.gun] || FSEX.DEF_GUN[3];
-  return FSEX.norm({ aktif: true, yer: sp.yer, gunler: g.slice(), salonGunleri: sp.yer === 'karma' ? [g[0], g[g.length - 1]] : [], sure: sp.sure, seviye: sp.seviye, evEkipman: sp.dambil ? ['dambil'] : [], sakat: sp.sakat.slice() });
+  return FSEX.norm({ aktif: true, yer: sp.yer, gunler: g.slice(), salonGunleri: sp.yer === 'karma' ? [g[0], g[g.length - 1]] : [], sure: sp.sure, seviye: sp.seviye, evEkipman: sp.dambil ? ['dambil'] : [], sakat: sp.sakat.slice(), hedefBolge: (sp.hb || []).slice() });
 }
 function obState() {
   const o = OB; const t = todayISO();
@@ -1104,6 +1166,12 @@ document.addEventListener('click', (e) => {
     case 'spd': { const f = b.dataset.f; spDraft[f] = f === 'sure' || f === 'seviye' ? +v : v; if (f === 'yer' && v === 'karma' && !(spDraft.salonGunleri || []).length) spDraft.salonGunleri = [spDraft.gunler[0], spDraft.gunler[spDraft.gunler.length - 1]].filter((x, i, a) => a.indexOf(x) === i); sSpor(); break; }
     case 'spdgun': { const g = +v; const i = spDraft.gunler.indexOf(g); if (i >= 0) { spDraft.gunler.splice(i, 1); spDraft.salonGunleri = (spDraft.salonGunleri || []).filter((x) => x !== g); } else spDraft.gunler.push(g); spDraft.gunler.sort((a, c) => ((a + 6) % 7) - ((c + 6) % 7)); sSpor(); break; }
     case 'spdsalon': { const g = +v; spDraft.salonGunleri = spDraft.salonGunleri || []; const i = spDraft.salonGunleri.indexOf(g); if (i >= 0) spDraft.salonGunleri.splice(i, 1); else spDraft.salonGunleri.push(g); sSpor(); break; }
+    case 'spdhb': { const a2 = spDraft.hedefBolge = spDraft.hedefBolge || []; const i = a2.indexOf(v); if (i >= 0) a2.splice(i, 1); else if (a2.length >= 3) { toast('En fazla 3 bölge seçebilirsin'); break; } else a2.push(v); sSpor(); break; }
+    case 'spbolge': spDraft = null; sSpor(); setTimeout(() => { const el = $('#hbsec'); if (el) el.scrollIntoView({ block: 'start' }); }, 30); break;
+    case 'lib': sLib(); break;
+    case 'libg': LIB.g = v; sLib(); break;
+    case 'liby': LIB.y = v; sLib(); break;
+    case 'libex': $('#sheetBody').dataset.lib = ''; sEx(v, null, null, true); break;
     case 'spdsakat': { spDraft.sakat = spDraft.sakat || []; const i = spDraft.sakat.indexOf(v); if (i >= 0) spDraft.sakat.splice(i, 1); else spDraft.sakat.push(v); sSpor(); break; }
     case 'spkaydet': { const eskiYer = S.spor && S.spor.yer; S.spor = FSEX.norm(spDraft); S.spor.degis = {}; if (eskiYer !== S.spor.yer) S.spor.yerGun = {}; } syncEk(); spDraft = null; delete S.sporKapat; save(); closeSheet(); sporGun = null; render(); toast('Antrenman planın güncellendi'); break;
     case 'ex': sEx(v, s, b.dataset.d); break;
@@ -1135,6 +1203,7 @@ document.addEventListener('click', (e) => {
     // onboarding
     case 'obnext': if (OB.step === 3) OB.hane = readMembers($('#ob_hane')); if (OB.step >= OB_STEPS - 1) finishOB(); else { OB.step++; if (OB.step === 6) OB.minB = null; drawOB(); } break;
     case 'obsp': { const f = b.dataset.f; OB.spor[f] = ['gun', 'sure', 'seviye'].includes(f) ? +v : v; drawOB(); break; }
+    case 'obsphb': { const a2 = OB.spor.hb = OB.spor.hb || []; const i = a2.indexOf(v); if (i >= 0) a2.splice(i, 1); else if (a2.length >= 3) { toast('En fazla 3 bölge seçebilirsin'); break; } else a2.push(v); drawOB(); break; }
     case 'obspsakat': { const a2 = OB.spor.sakat; const i = a2.indexOf(v); if (i >= 0) a2.splice(i, 1); else a2.push(v); drawOB(); break; }
     case 'obback': if (OB.step === 3) OB.hane = readMembers($('#ob_hane')); OB.step = Math.max(0, OB.step - 1); drawOB(); break;
     case 'obdemo': $('#full').hidden = true; OB = null; S = demoState(); save(); genPlan(() => { S.tamam['0K'] = true; save(); go('bugun'); }); break;
@@ -1157,7 +1226,7 @@ document.addEventListener('change', (e) => {
   if (t.dataset.obt) { OB.t[t.dataset.obt] = t.checked; OB.minB = null; }
   if (t.dataset.obx === 'yag') OB.t.pisirmeYagi = t.checked ? 'aycicek' : 'zeytin';
   if (t.dataset.obx === 'temel') { OB.temel = t.checked; OB.minB = null; }
-  if (t.dataset.spx && spDraft) { if (t.dataset.spx === 'aktif') spDraft.aktif = t.checked; else { spDraft.evEkipman = (spDraft.evEkipman || []).filter((x) => x !== t.dataset.spx); if (t.checked) spDraft.evEkipman.push(t.dataset.spx); } }
+  if (t.dataset.spx && spDraft) { if (t.dataset.spx === 'aktif') spDraft.aktif = t.checked; else if (t.dataset.spx === 'makine') spDraft.makine = t.checked; else { spDraft.evEkipman = (spDraft.evEkipman || []).filter((x) => x !== t.dataset.spx); if (t.checked) spDraft.evEkipman.push(t.dataset.spx); } }
   if (t.dataset.obs && OB) { OB.spor.dambil = t.checked; }
   if (t.dataset.obn && OB.step === 4) drawOB();
   if (t.dataset.rc && pendingReceipt) { const l = pendingReceipt.lines[+t.dataset.i]; if (t.dataset.rc === 'on') l.on = t.checked; if (t.dataset.rc === 'ing') l.ingId = t.value || null; if (t.dataset.rc === 't') l.tutar = Math.max(0, +t.value || 0); if (t.dataset.rc === 'g') l.g = Math.max(0, +t.value || 0); const y = $('#sheet .panel').scrollTop; drawReview(); $('#sheet .panel').scrollTop = y; }
