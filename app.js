@@ -3,8 +3,8 @@
 'use strict';
 const FS = window.FS, D = FS.D;
 const KEY = 'fitsepet.v1';
-const SURUM = '1.2';
-const SURUM_TARIH = '30 Kasım 2026';
+const SURUM = '1.3';
+const SURUM_TARIH = '1 Aralık 2026';
 let installEvt = null;
 const standalone = () => { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } };
 let S = null;           // durum
@@ -139,6 +139,7 @@ function demoState() {
     s.fisler.push({ id: 'o' + i, market: m, tarih: iso(dt), toplam: Math.round(toplam * 100) / 100, kalemler: lines, ornek: true });
   });
   [[-35, 89.6], [-28, 89.2], [-21, 88.9], [-14, 88.6], [-7, 88.3], [0, 88.0]].forEach(([off, kg]) => { const dt = new Date(now); dt.setDate(dt.getDate() + off); s.kilo.push({ t: iso(dt), kg, ornek: true }); });
+  s.spor = FSEX.norm({ aktif: true, yer: 'karma', gunler: [1, 3, 5], salonGunleri: [1, 5], sure: 45, seviye: 2, evEkipman: ['dambil'], sakat: [] });
   return s;
 }
 
@@ -146,15 +147,20 @@ function demoState() {
 function genPlan(done, opts) {
   // Ortak havuz açıksa menüden önce güncel fiyatları al (en fazla 2,5 sn bekle); menü gerçek fiyatlarla kurulsun
   const sonra = () => { if (done) done(); setTimeout(havuzSync, 400); };
+  loaderShow();
   const isler = [resmiYukle(true)];
   if (window.FSHAVUZ && FSHAVUZ.acik() && S) { FSHAVUZ.durum(S); isler.push(FSHAVUZ.cek(S).catch(() => false)); }
   Promise.race([Promise.all(isler), new Promise((r) => setTimeout(r, 2500))]).then(() => genPlanRun(sonra, opts));
 }
-function genPlanRun(done, opts) {
+function loaderShow() {
   const L = $('#loader');
   L.innerHTML = plateSVG([{ c: '#e3402b', w: 3 }, { c: '#5f9e43', w: 2.4 }, { c: '#f4c03f', w: 2 }, { c: '#dd7736', w: 1.8 }, { c: '#efc39d', w: 2.2 }, { c: '#c69853', w: 1.6 }], { seed: 9, spin: true }) +
     '<div><h2>Menün hazırlanıyor</h2><p class="mute small" id="ldTxt" style="margin-top:6px">Kalori, protein, bütçe ve paket boyları birlikte hesaplanıyor…</p></div><div class="meter"><i id="ldBar" style="width:2%"></i></div>';
   L.hidden = false;
+}
+function genPlanRun(done, opts) {
+  if ($('#loader').hidden || !$('#ldBar')) loaderShow();
+  const L = $('#loader');
   const base = opts && opts.keepLocks && S.plan ? S.plan : null;
   const it = FS.optimizeIter(S, { seed: (Date.now() & 0xffff) + 1, base, iter: 9000 });
   let last = null; const t0 = performance.now();
@@ -177,7 +183,7 @@ function render() {
   document.querySelectorAll('.tabs button').forEach((b) => b.setAttribute('aria-current', b.dataset.tab === tab ? 'page' : 'false'));
   const v = $('#view');
   if (!S || !S.plan) { v.innerHTML = ''; return; }
-  v.innerHTML = ({ bugun: vBugun, menu: vMenu, liste: vListe, kiler: vKiler, butce: vButce })[tab]();
+  v.innerHTML = ({ bugun: vBugun, menu: vMenu, spor: vSpor, liste: vListe, kiler: vKiler, butce: vButce })[tab]();
   afterRender();
 }
 function go(t) { tab = t; try { if (location.hash !== '#' + t) history.replaceState(null, '', '#' + t); } catch (e) { /* çerçeve izin vermezse */ } render(); $('#view').scrollTop = 0; }
@@ -206,6 +212,7 @@ function vBugun() {
     '<div class="small">Protein <b class="num">' + n0(ep) + ' / ' + n0(R.ptarget) + '</b> g</div>' +
     '<div class="meter" style="margin-top:6px" title="Protein"><i style="width:' + Math.min(100, ep / R.ptarget * 100) + '%"></i></div></div></div></div>';
   T.uyarilar.forEach((u) => { h += '<div class="warn">' + esc(u) + '</div>'; });
+  h += todaySporCard();
   h += '<div class="section"><h2>Bugünün öğünleri</h2><button class="link" data-act="tab" data-v="menu">Haftayı gör</button></div><div class="card plain" style="padding:4px 14px">';
   day.meals.forEach((m) => { h += mealRow(ti, m, true); });
   h += '</div>';
@@ -421,10 +428,11 @@ function afterRender() {
     window._wro = new ResizeObserver(draw); window._wro.observe(svg); draw();
   }
   ['#rcFile', '#rcCam'].forEach((q) => { const f = $(q); if (f) f.addEventListener('change', onReceiptFile); });
+  if (window.FSEX) FSEX.mountAll($('#view'));
 }
 
 // ---------- alt sayfalar ----------
-function openSheet(html) { $('#sheetBody').innerHTML = html; $('#sheet').hidden = false; $('#sheet .panel').scrollTop = 0; }
+function openSheet(html) { $('#sheetBody').innerHTML = html; $('#sheet').hidden = false; $('#sheet .panel').scrollTop = 0; if (window.FSEX) FSEX.mountAll($('#sheetBody')); }
 function closeSheet() { $('#sheet').hidden = true; $('#sheetBody').innerHTML = ''; }
 function shead(title, sub) { return '<div class="shead"><div><h2>' + title + '</h2>' + (sub ? '<div class="small mute" style="margin-top:4px">' + sub + '</div>' : '') + '</div><button class="iconbtn" data-act="close" aria-label="Kapat">' + IC.x + '</button></div>'; }
 
@@ -673,6 +681,7 @@ function sSettings() {
   h += '<div class="grid3"><label class="f"><span>Çay (bardak/gün)</span><input class="in" id="s_cay" type="number" min="0" max="20" value="' + (t.cay || 0) + '"></label><label class="f"><span>Bardak başı şeker</span><input class="in" id="s_sek" type="number" min="0" max="5" value="' + (t.seker || 0) + '"></label><label class="f"><span>İçme suyu</span>' + sel('s_su', [['musluk', 'Arıtma'], ['pet', '5 L pet'], ['damacana', 'Damacana']], t.su) + '</label></div>';
   h += '<label class="f"><span>Hafta içi en fazla pişirme süresi</span>' + sel('s_dk', [[0, 'Sınır yok'], [20, '20 dakika'], [30, '30 dakika'], [45, '45 dakika']], t.maxDakika || 0) + '</label>';
   h += '<div class="btns"><button class="btn block" data-act="setsave">Kaydet ve menüyü yenile</button></div>';
+  h += '<h3 style="margin-top:22px">Antrenman</h3><p class="small mute" style="margin-top:6px">' + (spOn() ? esc(YER_AD[spN().yer]) + ' · haftada ' + spN().gunler.length + ' gün · ' + spN().sure + ' dk' : 'Antrenman planı kapalı.') + '</p><div class="btns"><button class="btn line sm" data-act="spayar">Antrenman ayarları</button></div>';
   if (window.FSHAVUZ && FSHAVUZ.acik()) {
     const o = FSHAVUZ.ozet(S);
     h += '<h3 style="margin-top:22px">Ortak fiyat havuzu</h3><p class="small mute" style="margin-top:6px">' + (o.fiyat ? 'Havuzda ' + o.fiyat + ' ürün-market fiyatı var (' + o.fis + ' fiş)' + (o.cekildi ? ', son güncelleme ' + esc(new Date(o.cekildi).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })) : '') + '.' : 'Havuzda henüz fiyat yok.') + ' ' + (o.onay === true ? 'Fişlerindeki fiyatlar paylaşılıyor; şimdiye kadar ' + o.gonderilen + ' fiyat gönderdin' + (o.bekleyen ? ', ' + o.bekleyen + ' tanesi internet bekliyor' : '') + '.' : 'Fişlerindeki fiyatlar paylaşılmıyor.') + '</p>';
@@ -732,14 +741,193 @@ function sDiet() {
   openSheet(h);
 }
 
+// ---------- antrenman ----------
+let sporGun = null; let spDraft = null; let PL = null;
+const YER_AD = { salon: 'Spor salonu', ev: 'Evde', karma: 'Karma' };
+const IC_DUMBBELL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9v6M6 7v10M18 7v10M21 9v6M6 12h12"/></svg>';
+function spOn() { return !!(S && S.spor && S.spor.aktif); }
+function spN() { return FSEX.norm(S.spor); }
+function mondayOf(isoS) { const d = parseISO(isoS); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return iso(d); }
+function spDone(t) { return ((S.spor && S.spor.kayit) || []).find((k) => k.t === t); }
+function fxBox(id, cls, off) { return '<div class="' + (cls || 'exfx') + '" data-fx="' + id + '"' + (off ? ' data-off="' + off + '"' : '') + ' aria-hidden="' + (cls === 'exfx' ? 'true' : 'false') + '"></div>'; }
+function exRow(it, tarih, i) {
+  const e = FSEX.EXI[it.ex];
+  return '<div class="exrow">' + fxBox(it.ex, 'exfx', i * 370) + '<button class="open" data-act="ex" data-v="' + it.ex + '" data-s="' + it.slot + '" data-d="' + tarih + '"><div class="nm">' + esc(e.ad) + '</div><div class="meta">' + esc(FSEX.dozMetni(it)) + (it.din ? ' · ' + it.din + ' sn dinlenme' : '') + '</div></button>' +
+    (tarih ? '<button class="iconbtn" data-act="exswap" data-s="' + it.slot + '" data-d="' + tarih + '" aria-label="' + esc(e.ad) + ' hareketini değiştir">' + IC.swap + '</button>' : '') + '</div>';
+}
+function sporKurKart() {
+  return '<div class="card"><h3>Spor nerede?</h3><p class="small mute" style="margin-top:6px">Seçimine göre haftalık antrenman planı ve animasyonlu hareketler hazırlanır. Sonra istediğin zaman değiştirebilirsin.</p>' +
+    [['salon', 'Spor salonunda', 'Makine ve serbest ağırlıklarla'], ['ev', 'Evde', 'Ekipmansız; dambılın varsa onunla'], ['karma', 'İkisi de (karma)', 'Bazı günler salon, bazı günler ev']].map(([k, l, a]) => '<button class="opt" data-act="spkur" data-v="' + k + '"><b>' + esc(l) + '</b><span>' + esc(a) + '</span></button>').join('') + '</div>';
+}
+function vSpor() {
+  if (!spOn()) return headerHTML('Antrenman', 'Salonda, evde ya da ikisi birden') + sporKurKart();
+  const sp = spN(); const today = todayISO(); if (!sporGun) sporGun = today;
+  const week = FSEX.hafta(sp, S.profil, mondayOf(today));
+  if (!week.some((d) => d.tarih === sporGun)) sporGun = today;
+  const plan = week.filter((d) => d.s).length, yap = week.filter((d) => d.s && spDone(d.tarih)).length;
+  let h = headerHTML('Antrenman', esc(YER_AD[sp.yer]) + ' · haftada ' + sp.gunler.length + ' gün · ' + sp.sure + ' dk');
+  h += '<div class="scroller" role="group" aria-label="Antrenman günleri">';
+  week.forEach((d) => {
+    const dn = spDone(d.tarih); const lab = d.s ? (dn ? '✓' : d.s.yer === 'salon' ? 'Salon' : 'Ev') : 'Dinlen';
+    h += '<button class="daychip' + (d.tarih === today ? ' today' : '') + (d.s ? '' : ' rest') + '" data-act="spgun" data-v="' + d.tarih + '" aria-pressed="' + (d.tarih === sporGun) + '">' + esc(FSEX.GUN[d.gun]) + '<b>' + parseISO(d.tarih).getDate() + '</b><i>' + lab + '</i></button>';
+  });
+  h += '</div>';
+  const day = week.find((d) => d.tarih === sporGun); const s = day.s; const dn = spDone(sporGun);
+  const gunAd = FS.DAY_NAMES[parseISO(sporGun).getDay()];
+  if (s) {
+    h += '<div class="card green"><div class="mute small">' + esc(sporGun === today ? 'Bugün' : shortDate(sporGun) + ' ' + gunAd) + '</div><h2 style="margin-top:4px">' + esc(s.ad) + '</h2>' +
+      '<div class="stats"><div class="stat"><b>' + s.dk + ' dk</b><span>süre</span></div><div class="stat"><b>~' + s.kcal + '</b><span>kcal</span></div><div class="stat"><b>' + s.bolum.reduce((t, b) => t + b.items.length, 0) + '</b><span>hareket</span></div></div>' +
+      '<div class="seg segdark" role="group" aria-label="Bu gün nerede" style="margin-top:12px">' + [['salon', 'Salonda'], ['ev', 'Evde']].map(([k, l]) => '<button data-act="spyer" data-v="' + k + '" data-d="' + sporGun + '" aria-pressed="' + (s.yer === k) + '">' + l + '</button>').join('') + '</div>' +
+      (dn ? '<p class="small" style="margin-top:10px">Tamamlandı · ' + dn.dk + ' dk · yaklaşık ' + dn.kcal + ' kcal</p>' : '') +
+      '<button class="btn block light" style="margin-top:12px" data-act="spbasla" data-d="' + sporGun + '">' + (dn ? 'Yeniden yap' : 'Antrenmanı başlat') + '</button></div>';
+    s.notlar.forEach((n) => { h += '<div class="warn">' + esc(n) + '</div>'; });
+    s.bolum.forEach((b) => {
+      h += '<div class="section"><h2>' + esc(b.ad) + '</h2><span class="small mute">' + Math.round(b.items.reduce((t, x) => t + FSEX.itemSaniye(x), 0) / 60) + ' dk</span></div><div class="card plain" style="padding:2px 12px">';
+      b.items.forEach((it, i) => { h += exRow(it, sporGun, i); });
+      h += '</div>';
+    });
+  } else {
+    h += '<div class="card"><div class="mute small">' + esc(sporGun === today ? 'Bugün' : shortDate(sporGun) + ' ' + gunAd) + '</div><h2 style="margin-top:4px">Dinlenme günü</h2><p class="small" style="margin-top:6px">Kaslar dinlenirken güçlenir. İstersen 20–30 dakika tempolu yürüyüş ve birkaç dakika esneme yap.</p></div>';
+    h += '<div class="card plain" style="padding:2px 12px">' + [{ ex: 'yuruyus', set: 1, dk: 25, slot: 'r0' }, { ex: 'hamstring', set: 1, sn: 30, slot: 'r1' }, { ex: 'cocukpozu', set: 1, sn: 30, slot: 'r2' }].map((it, i) => exRow(it, null, i)).join('') + '</div>';
+  }
+  h += '<div class="card" style="margin-top:14px"><div class="between"><h3>Bu hafta</h3><span class="num">' + yap + ' / ' + plan + ' antrenman</span></div><div class="meter" style="margin-top:10px"><i style="width:' + (plan ? Math.min(100, yap / plan * 100) : 0) + '%"></i></div>' +
+    '<div class="btns"><button class="btn line sm" data-act="spayar">Antrenman ayarları</button></div></div>';
+  h += '<p class="tiny mute" style="margin:4px 2px 12px">Göğüs ağrısı, baş dönmesi, nefes darlığı ya da keskin bir ağrı olursa hemen dur. Kalp, tansiyon, ameliyat sonrası gibi durumlarda başlamadan önce doktoruna danış.</p>';
+  return h;
+}
+function todaySporCard() {
+  if (!S.spor) return S.sporKapat ? '' : '<div class="card"><div class="between"><h3>Antrenman planı ekle</h3><button class="link" data-act="spkapat">Kapat</button></div><p class="small" style="margin-top:6px">Spor salonunda, evde ya da karma; hedefine göre haftalık plan ve animasyonlu hareketler.</p><div class="btns"><button class="btn sm" data-act="tab" data-v="spor">Planımı kur</button></div></div>';
+  if (!spOn()) return '';
+  const t = todayISO(); const s = FSEX.session(spN(), S.profil, t); const dn = spDone(t);
+  if (!s) return '<div class="card plain"><div class="between"><h3>Bugün dinlenme günü</h3><button class="link" data-act="tab" data-v="spor">Plan</button></div><p class="small mute" style="margin-top:4px">20–30 dakika tempolu yürüyüş iyi gelir.</p></div>';
+  return '<div class="card"><div class="row" style="align-items:center;gap:12px">' + fxBox(s.bolum[1] && s.bolum[1].items[0] ? s.bolum[1].items[0].ex : 'squat', 'exfx lg') + '<div class="grow"><div class="slot small" style="color:var(--green);font-weight:600">Bugünün antrenmanı · ' + (s.yer === 'salon' ? 'Salonda' : 'Evde') + '</div><h3 style="margin-top:2px">' + esc(s.ad) + '</h3><div class="small mute">' + s.dk + ' dk · yaklaşık ' + s.kcal + ' kcal</div></div></div>' +
+    (dn ? '<p class="small" style="margin-top:8px">Tamamladın ✓ ' + dn.dk + ' dk</p>' : '<div class="btns"><button class="btn sm" data-act="spbasla" data-d="' + t + '">Başla</button><button class="btn line sm" data-act="tab" data-v="spor">Hareketleri gör</button></div>') + '</div>';
+}
+function sEx(id, slot, tarih) {
+  const e = FSEX.EXI[id]; if (!e) return;
+  let h = shead(esc(e.ad), esc(e.kas.join(', ')) + ' · ' + (e.yer.length > 1 ? 'Salon ya da ev' : e.yer[0] === 'salon' ? 'Spor salonu' : 'Ev'));
+  h += '<div class="fxbig">' + fxBox(id, 'exfx xl') + '<button class="iconbtn fxplay" data-act="fxtoggle" aria-label="Animasyonu durdur ya da başlat"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg></button></div>';
+  const ek = { dambil: 'Dambıl', sandalye: 'Sağlam sandalye', duvar: 'Duvar', basamak: 'Basamak', mat: 'Mat' };
+  const tags = e.ekip.map((x) => ek[x]).filter(Boolean).concat(e.props.some((p) => ['legpress', 'kabloRow', 'kabloUst', 'pulldown', 'kosubandi', 'bisiklet'].includes(p)) ? ['Makine'] : []).concat(e.props.some((p) => p.startsWith('halter')) ? ['Halter'] : []);
+  h += '<div class="chips" style="gap:6px;margin-top:10px">' + tags.map((t) => '<span class="tag">' + esc(t) + '</span>').join('') + '<span class="tag ' + (e.etki === 'yuksek' ? 't' : 'g') + '">' + (e.etki === 'yuksek' ? 'Zıplamalı' : e.etki === 'orta' ? 'Orta etki' : 'Düşük etki') + '</span>' + (e.sev > 1 ? '<span class="tag w">' + (e.sev === 3 ? 'İleri' : 'Orta') + ' seviye</span>' : '') + '</div>';
+  h += '<h3 style="margin-top:14px">Nasıl yapılır</h3><ol class="steps2">' + e.nasil.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ol>';
+  h += '<div class="note"><b>Sık hata:</b> ' + esc(e.hata) + '</div>';
+  if (e.stres.length) h += '<p class="tiny mute">' + esc(e.stres.map((x) => ({ diz: 'diz', bel: 'bel', omuz: 'omuz' })[x]).join(', ')) + ' bölgesine yük bindirir; ağrı hissedersen dur ve değiştir.</p>';
+  if (slot && tarih) h += '<div class="btns"><button class="btn line" data-act="exswap" data-s="' + slot + '" data-d="' + tarih + '">Bu hareketi değiştir</button></div>';
+  openSheet(h);
+}
+function sExSwap(slot, tarih) {
+  const sp = spN(); const alts = FSEX.alternatives(sp, S.profil, tarih, slot);
+  let h = shead('Hareketi değiştir', 'Aynı kas grubunu çalıştıran, bu güne uygun seçenekler');
+  if (!alts.length) h += '<p class="small mute">Bu gün ve ayarlarla başka uygun hareket yok.</p>';
+  h += '<div class="card plain" style="padding:2px 12px">' + alts.map((id, i) => { const e = FSEX.EXI[id]; return '<div class="exrow">' + fxBox(id, 'exfx', i * 300) + '<button class="open" data-act="expick" data-v="' + id + '" data-s="' + slot + '" data-d="' + tarih + '"><div class="nm">' + esc(e.ad) + '</div><div class="meta">' + esc(e.kas.join(', ')) + '</div></button></div>'; }).join('') + '</div>';
+  if (S.spor.degis && S.spor.degis[tarih] && S.spor.degis[tarih][slot]) h += '<div class="btns"><button class="btn line sm" data-act="expick" data-v="" data-s="' + slot + '" data-d="' + tarih + '">Önerilen harekete dön</button></div>';
+  openSheet(h);
+}
+function sSpor() {
+  if (!spDraft) spDraft = JSON.parse(JSON.stringify(spN()));
+  const d = spDraft; const G = FSEX.GUN; const ord = [1, 2, 3, 4, 5, 6, 0];
+  const seg = (f, opts, v) => '<div class="seg" role="group">' + opts.map(([k, l]) => '<button data-act="spd" data-f="' + f + '" data-v="' + k + '" aria-pressed="' + (String(v) === String(k)) + '">' + esc(l) + '</button>').join('') + '</div>';
+  let h = shead('Antrenman ayarları', 'Değişiklik bu haftadan itibaren geçerli');
+  h += '<label class="f"><span>Nerede?</span>' + seg('yer', [['salon', 'Salonda'], ['ev', 'Evde'], ['karma', 'Karma']], d.yer) + '</label>';
+  h += '<label class="f"><span>Hangi günler? (' + d.gunler.length + ' gün)</span></label><div class="chips">' + ord.map((g) => '<button class="chip" data-act="spdgun" data-v="' + g + '" aria-pressed="' + d.gunler.includes(g) + '">' + G[g] + '</button>').join('') + '</div>';
+  if (d.yer === 'karma') h += '<label class="f" style="margin-top:12px"><span>Salona gittiğin günler</span></label><div class="chips">' + d.gunler.map((g) => '<button class="chip" data-act="spdsalon" data-v="' + g + '" aria-pressed="' + (d.salonGunleri || []).includes(g) + '">' + G[g] + '</button>').join('') + '</div><p class="tiny mute" style="margin-top:6px">Seçmediğin antrenman günleri evde yapılır. Bir günü tek seferlik değiştirmek için o günün kartındaki Salonda/Evde düğmesini kullan.</p>';
+  h += '<label class="f" style="margin-top:12px"><span>Bir antrenman ne kadar sürsün?</span>' + seg('sure', [[20, '20 dk'], [30, '30 dk'], [45, '45 dk'], [60, '60 dk']], d.sure) + '</label>';
+  h += '<label class="f"><span>Seviyen</span>' + seg('seviye', [[1, 'Yeni'], [2, 'Orta'], [3, 'İleri']], d.seviye) + '</label>';
+  h += '<label class="toggle"><span>Evde dambılım var</span><input type="checkbox" data-spx="dambil"' + ((d.evEkipman || []).includes('dambil') ? ' checked' : '') + '></label>';
+  h += '<label class="f"><span>Ağrıyan ya da sakat bölgen</span></label><div class="chips">' + [['diz', 'Diz'], ['bel', 'Bel'], ['omuz', 'Omuz']].map(([k, l]) => '<button class="chip" data-act="spdsakat" data-v="' + k + '" aria-pressed="' + (d.sakat || []).includes(k) + '">' + l + '</button>').join('') + '</div><p class="tiny mute" style="margin-top:6px">Seçtiğin bölgeye yük bindiren hareketler plana konmaz.</p>';
+  h += '<label class="toggle"><span>Antrenman planı açık</span><input type="checkbox" data-spx="aktif"' + (d.aktif ? ' checked' : '') + '></label>';
+  if (d.gunler.length < 2 || d.gunler.length > 6) h += '<div class="warn">Haftada 2 ile 6 gün arasında seç.</div>';
+  h += '<div class="btns"><button class="btn" data-act="spkaydet"' + (d.gunler.length < 2 || d.gunler.length > 6 ? ' disabled' : '') + '>Kaydet</button><button class="btn line" data-act="close">Vazgeç</button></div>';
+  const sc = $('#sheet .panel') ? $('#sheet .panel').scrollTop : 0; const wasOpen = !$('#sheet').hidden;
+  openSheet(h); if (wasOpen) $('#sheet .panel').scrollTop = sc;
+}
+
+// --- oynatıcı ---
+function plBuild(tarih) {
+  const s = FSEX.session(spN(), S.profil, tarih); if (!s) return null;
+  const steps = []; const all = s.bolum.flatMap((b) => b.items.map((it) => ({ it, bolum: b.ad })));
+  all.forEach((x, k) => {
+    for (let i = 1; i <= x.it.set; i++) {
+      steps.push({ tip: 'is', it: x.it, bolum: x.bolum, set: i });
+      const last = i === x.it.set; const sonHareket = k === all.length - 1;
+      if (!last && x.it.din) steps.push({ tip: 'din', sn: x.it.din, sonraki: { it: x.it, set: i + 1 } });
+      else if (last && !sonHareket) steps.push({ tip: 'din', sn: x.bolum === 'Isınma' || x.bolum === 'Esneme' ? 10 : 20, sonraki: { it: all[k + 1].it, set: 1 }, gecis: true });
+    }
+  });
+  return { tarih, s, steps, i: 0, t0: Date.now(), kalan: null, calisiyor: false, kayit: {}, wl: null, done: new Set() };
+}
+function plOpen(tarih) {
+  PL = plBuild(tarih); if (!PL) return;
+  closeSheet();
+  try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then((w) => { if (PL) PL.wl = w; }).catch(() => {}); } catch (e) { /* desteklenmiyor */ }
+  plDraw();
+}
+function plClose(kaydet) {
+  if (!PL) return;
+  clearInterval(PL.iv); try { if (PL.wl) PL.wl.release(); } catch (e) { /* */ }
+  if (kaydet) {
+    const yapilan = PL.done.size; const top = PL.steps.filter((x) => x.tip === 'is').length;
+    const dk = Math.max(1, Math.round((Date.now() - PL.t0) / 60000)); const kcal = Math.round(PL.s.kcal * (yapilan / Math.max(1, top)));
+    S.spor.kayit = (S.spor.kayit || []).filter((k) => k.t !== PL.tarih); S.spor.kayit.push({ t: PL.tarih, ad: PL.s.ad, yer: PL.s.yer, dk, kcal, set: yapilan });
+    if (S.spor.kayit.length > 200) S.spor.kayit = S.spor.kayit.slice(-200);
+    S.spor.son = S.spor.son || {}; Object.assign(S.spor.son, PL.kayit);
+    save(); toast('Antrenman kaydedildi · ' + dk + ' dk · yaklaşık ' + kcal + ' kcal');
+  }
+  PL = null; $('#full').hidden = true; $('#full').innerHTML = ''; $('#full').classList.remove('player'); render();
+}
+function fmtSn(x) { x = Math.max(0, Math.ceil(x)); return Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0'); }
+function plTick() {
+  if (!PL || !PL.calisiyor) return;
+  PL.kalan -= 0.25; const el = $('#plt'); if (el) el.textContent = fmtSn(PL.kalan);
+  const st = PL.steps[PL.i]; const tot = st.tip === 'din' ? st.sn : (st.it.dk ? st.it.dk * 60 : st.it.sn);
+  const ring = $('#plring'); if (ring && tot) ring.style.setProperty('--p', Math.max(0, PL.kalan / tot));
+  if (PL.kalan <= 0) { PL.calisiyor = false; clearInterval(PL.iv); try { navigator.vibrate && navigator.vibrate(st.tip === 'din' ? [120, 80, 120] : 300); } catch (e) { /* */ } plNext(); }
+}
+function plStartTimer(sn) { clearInterval(PL.iv); PL.kalan = sn; PL.calisiyor = true; PL.iv = setInterval(plTick, 250); }
+function plNext() { if (!PL) return; clearInterval(PL.iv); PL.calisiyor = false; PL.kalan = null; if (PL.steps[PL.i] && PL.steps[PL.i].tip === 'is') PL.done.add(PL.i); PL.i++; plDraw(); }
+function plDraw() {
+  const F = $('#full'); F.hidden = false; F.classList.add('player');
+  const n = PL.steps.length; const st = PL.steps[PL.i];
+  const isSay = PL.done.size, isTop = PL.steps.filter((x) => x.tip === 'is').length;
+  let h = '<div class="plhead"><button class="iconbtn" data-act="plkapat" aria-label="Antrenmanı kapat">' + IC.x + '</button><div class="grow"><div class="small mute">' + esc(PL.s.ad) + ' · ' + (PL.s.yer === 'salon' ? 'Salonda' : 'Evde') + '</div><div class="meter" style="margin-top:6px"><i style="width:' + (Math.min(1, isSay / isTop) * 100) + '%"></i></div></div><span class="small num">' + isSay + '/' + isTop + '</span></div>';
+  if (!st) {
+    const dk = Math.max(1, Math.round((Date.now() - PL.t0) / 60000));
+    const tam = isSay >= isTop; const kcal = Math.round(PL.s.kcal * isSay / Math.max(1, isTop));
+    h += '<div class="plbody" style="text-align:center"><div class="plbadge">' + (tam ? IC.check : IC_DUMBBELL) + '</div><h1 style="margin-top:14px">' + (tam ? 'Antrenman bitti' : 'Burada bitirelim mi?') + '</h1><p class="mute" style="margin-top:8px">' + dk + ' dakika · ' + isSay + '/' + isTop + ' set · yaklaşık ' + kcal + ' kcal</p><p class="small mute" style="margin-top:12px">' + (tam ? 'Bol su iç; bugünün menüsündeki protein hedefi toparlanmana yardım eder.' : 'Yaptığın kadarını kaydedebilir ya da kaydetmeden çıkabilirsin.') + '</p></div>' +
+      '<div class="onb-foot" style="flex-direction:column"><button class="btn block" data-act="plbitir">Kaydet ve bitir</button>' + (tam ? '' : '<button class="btn ghost block" data-act="plvazgec">Kaydetmeden çık</button>') + '</div>';
+    F.innerHTML = h; return;
+  }
+  if (st.tip === 'din') {
+    const nx = st.sonraki; const e = FSEX.EXI[nx.it.ex];
+    if (PL.kalan == null) setTimeout(() => plStartTimer(st.sn), 0);
+    h += '<div class="plbody"><div class="mute small" style="text-align:center">' + (st.gecis ? 'Sıradaki harekete hazırlan' : 'Dinlen') + '</div><div class="plring" id="plring" style="--p:1"><span id="plt">' + fmtSn(PL.kalan == null ? st.sn : PL.kalan) + '</span></div>' +
+      '<div class="card plain" style="margin-top:18px"><div class="exrow" style="border:0">' + fxBox(nx.it.ex, 'exfx') + '<div class="grow"><div class="small mute">Sıradaki · Set ' + nx.set + '/' + nx.it.set + '</div><div class="nm">' + esc(e.ad) + '</div><div class="meta">' + esc(FSEX.dozMetni(nx.it)) + '</div></div></div></div></div>' +
+      '<div class="onb-foot"><button class="btn ghost" data-act="plek">+15 sn</button><button class="btn" data-act="plsonraki">Atla</button></div>';
+    F.innerHTML = h; FSEX.mountAll(F); return;
+  }
+  const it = st.it; const e = FSEX.EXI[it.ex]; const zamanli = !!(it.sn || it.dk); const tot = it.dk ? it.dk * 60 : it.sn;
+  const agir = e.tip === 'tekrar' && e.props.some((p) => p.startsWith('dambil') || p.startsWith('halter') || ['legpress', 'kabloRow', 'kabloUst', 'pulldown'].includes(p));
+  const son = (S.spor.son || {})[it.ex] || {};
+  h += '<div class="plbody"><div class="small" style="color:var(--green);font-weight:600">' + esc(st.bolum) + (it.set > 1 ? ' · Set ' + st.set + '/' + it.set : '') + '</div><h1 style="margin-top:4px">' + esc(e.ad) + '</h1>' +
+    '<div class="fxbig">' + fxBox(it.ex, 'exfx xl') + '</div>' +
+    (zamanli ? '<div class="plring" id="plring" style="--p:' + (PL.kalan == null ? 1 : PL.kalan / tot) + '"><span id="plt">' + fmtSn(PL.kalan == null ? tot : PL.kalan) + '</span></div>' : '<div class="pltarget">' + esc(String(it.tekrar)) + '<span>tekrar</span></div>') +
+    (agir ? '<div class="grid2" style="margin-top:10px"><label class="f"><span>Ağırlık (kg)</span><input class="in" type="number" inputmode="decimal" step="0.5" min="0" data-plk="kg" value="' + (son.kg || '') + '" placeholder="isteğe bağlı"></label><label class="f"><span>Yaptığın tekrar</span><input class="in" type="number" inputmode="numeric" min="0" data-plk="tekrar" value="' + (son.tekrar || '') + '" placeholder="isteğe bağlı"></label></div>' + (son.kg ? '<p class="tiny mute">Geçen sefer ' + n1(son.kg) + ' kg × ' + (son.tekrar || '?') + '. Tekrar aralığının üstüne çıkarsan ağırlığı biraz artır.</p>' : '') : '') +
+    '<ul class="cues">' + e.nasil.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul></div>' +
+    '<div class="onb-foot"><button class="btn ghost" data-act="plgeri"' + (PL.i === 0 ? ' disabled' : '') + '>Geri</button>' +
+    (zamanli ? (PL.calisiyor ? '<button class="btn" data-act="pldur">Duraklat</button>' : '<button class="btn" data-act="plbaslat">' + (PL.kalan != null && PL.kalan < tot ? 'Devam et' : 'Başlat') + '</button>') + '<button class="btn line" data-act="plsonraki">Bitti</button>' : '<button class="btn" data-act="plsonraki">Seti tamamladım</button>') + '</div>';
+  F.innerHTML = h; FSEX.mountAll(F);
+}
+
 // ---------- onboarding ----------
 function startOnboarding() {
   OB = { step: 0, p: { ad: '', cinsiyet: 'k', yas: 30, boy: 165, kilo: 70, aktivite: 1.375, hedef: 'ver', mod: 'dengeli', hedefKilo: null, gebelik: false, kronik: false }, hane: [],
     t: { diyet: 'hepsi', balikYok: false, kirmiziYok: false, alerji: [], sevmem: [], cay: 4, seker: 1, su: 'musluk', pisirmeYagi: 'aycicek', maxDakika: 0 },
-    butce: 1500, butceTipi: 'kasa', marketler: ['bim', 'a101', 'sok', 'migros'], strateji: 'iki', temel: true, minB: null };
+    butce: 1500, butceTipi: 'kasa', marketler: ['bim', 'a101', 'sok', 'migros'], strateji: 'iki', temel: true, minB: null,
+    spor: { yer: 'ev', gun: 3, sure: 30, seviye: 1, dambil: false, sakat: [] } };
   drawOB();
 }
-const OB_STEPS = 6;
+const OB_STEPS = 7;
 function drawOB() {
   const F = $('#full'); F.hidden = false; const o = OB, p = o.p;
   const bar = '<div class="steps">' + Array.from({ length: OB_STEPS - 1 }, (_, i) => '<i class="' + (i < o.step ? 'on' : '') + '"></i>').join('') + '</div>';
@@ -777,6 +965,18 @@ function drawOB() {
       '<div class="grid2" style="margin-top:12px"><label class="f"><span>Günde kaç bardak çay?</span><input class="in" data-obn="cay" type="number" min="0" max="20" value="' + t.cay + '"></label><label class="f"><span>Bardak başı şeker (küp)</span><input class="in" data-obn="seker" type="number" min="0" max="5" value="' + t.seker + '"></label></div>' +
       (t.cay * t.seker > 0 ? '<div class="note">Çaydaki şeker günde ' + n0(t.cay * t.seker * 3 * 3.87) + ' kcal ediyor; menü bunu hesaba katar.</div>' : '');
   } else if (o.step === 5) {
+    const sp = o.spor; const segS = (f, opts, v) => '<div class="seg" role="group">' + opts.map(([k, l]) => '<button data-act="obsp" data-f="' + f + '" data-v="' + k + '" aria-pressed="' + (String(v) === String(k)) + '">' + esc(l) + '</button>').join('') + '</div>';
+    h = bar + '<h1>Spor nerede?</h1><p class="mute" style="margin-top:6px">Antrenman planın buna göre hazırlanır. Sonra Antrenman sekmesinden istediğin zaman değiştirebilirsin.</p>' +
+      [['salon', 'Spor salonunda', 'Makine ve serbest ağırlıklarla'], ['ev', 'Evde', 'Ekipmansız; dambılın varsa onunla'], ['karma', 'İkisi de (karma)', 'Bazı günler salon, bazı günler ev'], ['yok', 'Şimdilik spor yok', 'Sadece beslenme planı']].map(([k, l, a]) => '<button class="opt" data-act="obsp" data-f="yer" data-v="' + k + '" aria-pressed="' + (sp.yer === k) + '"><b>' + esc(l) + '</b><span>' + esc(a) + '</span></button>').join('');
+    if (sp.yer !== 'yok') {
+      h += '<label class="f" style="margin-top:8px"><span>Haftada kaç gün?</span>' + segS('gun', [[2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6']], sp.gun) + '</label>' +
+        '<label class="f"><span>Seviyen</span>' + segS('seviye', [[1, 'Yeni başlıyorum'], [2, 'Orta'], [3, 'İleri']], sp.seviye) + '</label>' +
+        '<label class="f"><span>Bir antrenman ne kadar sürsün?</span>' + segS('sure', [[20, '20 dk'], [30, '30 dk'], [45, '45 dk'], [60, '60 dk']], sp.sure) + '</label>' +
+        (sp.yer !== 'salon' ? '<label class="toggle"><span>Evde dambılım var</span><input type="checkbox" data-obs="dambil"' + (sp.dambil ? ' checked' : '') + '></label>' : '') +
+        '<h3 style="margin-top:14px">Ağrıyan ya da sakat bölgen var mı?</h3><div class="chips" style="margin-top:8px">' + [['diz', 'Diz'], ['bel', 'Bel'], ['omuz', 'Omuz']].map(([k, l]) => '<button class="chip" data-act="obspsakat" data-v="' + k + '" aria-pressed="' + sp.sakat.includes(k) + '">' + l + '</button>').join('') + '</div>' +
+        (sp.yer === 'karma' ? '<p class="tiny mute" style="margin-top:10px">Karma planda ilk ve son antrenman günü salonda, diğerleri evde olur. Salon günlerini sonra değiştirebilirsin.</p>' : '');
+    }
+  } else if (o.step === 6) {
     h = bar + '<h1>Bütçe ve marketler</h1>' +
       '<label class="f"><span>Haftalık mutfak bütçesi: <b class="num" id="ob_bv">' + tl0(o.butce) + '</b>' + (o.hane.length ? ' (hane toplamı)' : '') + '</span><input type="range" data-obr="butce" min="400" max="20000" step="50" value="' + o.butce + '"></label>' +
       '<div class="note" id="ob_min">' + (o.minB ? 'Bu hedef ve tercihlerle besleyici bir haftanın kasaya en düşük maliyeti yaklaşık <b>' + tl0(o.minB.cash) + '</b> (kilere kalanlar düşülünce ' + tl0(o.minB.effective) + ').' : 'En düşük gerçekçi bütçe hesaplanıyor…') + '</div>' +
@@ -792,12 +992,18 @@ function drawOB() {
   if (o.step > 0) h += '<div class="onb-foot"><button class="btn ghost" data-act="obback">Geri</button><button class="btn" data-act="obnext"' + (o.step === 1 && (p.yas < 18 || !p.boy || !p.kilo) ? ' disabled' : '') + '>' + (o.step === OB_STEPS - 1 ? 'Menümü oluştur' : 'Devam') + '</button></div>';
   F.innerHTML = h; F.scrollTop = 0;
 }
+function obSpor(sp) {
+  if (!sp || sp.yer === 'yok') return { aktif: false, yer: 'ev', gunler: [1, 3, 5] };
+  const g = FSEX.DEF_GUN[sp.gun] || FSEX.DEF_GUN[3];
+  return FSEX.norm({ aktif: true, yer: sp.yer, gunler: g.slice(), salonGunleri: sp.yer === 'karma' ? [g[0], g[g.length - 1]] : [], sure: sp.sure, seviye: sp.seviye, evEkipman: sp.dambil ? ['dambil'] : [], sakat: sp.sakat.slice() });
+}
 function obState() {
   const o = OB; const t = todayISO();
   const kiler = o.temel ? staples(t).k : {};
   const p = { ...o.p, ad: o.p.ad || 'Sen' };
   return { v: 1, onboarded: true, profil: p, hane: [p, ...o.hane], butce: o.butce, butceTipi: o.butceTipi, marketler: o.marketler.length ? o.marketler : ['bim', 'a101'], strateji: o.strateji,
-    tercih: { ...o.t }, kiler, baslangic: t, tamam: {}, su: {}, liste: {}, fiyatlar: {}, fiyatKaynak: [], fisler: [], kilo: [{ t, kg: p.kilo }], diyetisyen: null };
+    tercih: { ...o.t }, kiler, baslangic: t, tamam: {}, su: {}, liste: {}, fiyatlar: {}, fiyatKaynak: [], fisler: [], kilo: [{ t, kg: p.kilo }], diyetisyen: null,
+    spor: obSpor(o.spor) };
 }
 function finishOB() { S = obState(); $('#full').hidden = true; OB = null; save(); genPlan(() => go('bugun')); }
 
@@ -878,6 +1084,29 @@ document.addEventListener('click', (e) => {
     case 'wadd': sWeight(); break;
     case 'wsave': { const kg = +$('#wkg').value; if (kg > 25 && kg < 300) { S.kilo = (S.kilo || []).filter((x) => x.t !== todayISO()); S.kilo.push({ t: todayISO(), kg }); S.profil.kilo = kg; save(); closeSheet(); render(); toast('Kaydedildi. Hedeflerin yeni kilona göre güncellendi.'); } break; }
     case 'diyet': sDiet(); break;
+    case 'spkur': S.spor = FSEX.norm({ aktif: true, yer: v, gunler: [1, 3, 5], salonGunleri: v === 'karma' ? [1, 5] : [], sure: 30, seviye: 1 }); delete S.sporKapat; save(); render(); spDraft = null; sSpor(); break;
+    case 'spkapat': S.sporKapat = true; save(); render(); break;
+    case 'spgun': sporGun = v; render(); break;
+    case 'spyer': { const t = b.dataset.d; S.spor.yerGun = S.spor.yerGun || {}; const sp0 = FSEX.norm(Object.assign({}, S.spor, { yerGun: {} })); const def = (FSEX.session(sp0, S.profil, t) || {}).yer; if (v === def) delete S.spor.yerGun[t]; else S.spor.yerGun[t] = v; if (S.spor.degis) delete S.spor.degis[t]; save(); render(); toast(v === 'salon' ? 'Bu gün salon antrenmanı' : 'Bu gün ev antrenmanı'); break; }
+    case 'spbasla': plOpen(b.dataset.d); break;
+    case 'spayar': spDraft = null; if (!S.spor) S.spor = FSEX.norm({ aktif: true }); sSpor(); break;
+    case 'spd': { const f = b.dataset.f; spDraft[f] = f === 'sure' || f === 'seviye' ? +v : v; if (f === 'yer' && v === 'karma' && !(spDraft.salonGunleri || []).length) spDraft.salonGunleri = [spDraft.gunler[0], spDraft.gunler[spDraft.gunler.length - 1]].filter((x, i, a) => a.indexOf(x) === i); sSpor(); break; }
+    case 'spdgun': { const g = +v; const i = spDraft.gunler.indexOf(g); if (i >= 0) { spDraft.gunler.splice(i, 1); spDraft.salonGunleri = (spDraft.salonGunleri || []).filter((x) => x !== g); } else spDraft.gunler.push(g); spDraft.gunler.sort((a, c) => ((a + 6) % 7) - ((c + 6) % 7)); sSpor(); break; }
+    case 'spdsalon': { const g = +v; spDraft.salonGunleri = spDraft.salonGunleri || []; const i = spDraft.salonGunleri.indexOf(g); if (i >= 0) spDraft.salonGunleri.splice(i, 1); else spDraft.salonGunleri.push(g); sSpor(); break; }
+    case 'spdsakat': { spDraft.sakat = spDraft.sakat || []; const i = spDraft.sakat.indexOf(v); if (i >= 0) spDraft.sakat.splice(i, 1); else spDraft.sakat.push(v); sSpor(); break; }
+    case 'spkaydet': { const eskiYer = S.spor && S.spor.yer; S.spor = FSEX.norm(spDraft); S.spor.degis = {}; if (eskiYer !== S.spor.yer) S.spor.yerGun = {}; } spDraft = null; delete S.sporKapat; save(); closeSheet(); sporGun = null; render(); toast('Antrenman planın güncellendi'); break;
+    case 'ex': sEx(v, s, b.dataset.d); break;
+    case 'exswap': sExSwap(s, b.dataset.d); break;
+    case 'expick': { const t = b.dataset.d; S.spor.degis = S.spor.degis || {}; S.spor.degis[t] = S.spor.degis[t] || {}; if (v) S.spor.degis[t][s] = v; else delete S.spor.degis[t][s]; save(); closeSheet(); render(); toast(v ? FSEX.EXI[v].ad + ' eklendi' : 'Önerilen harekete dönüldü'); break; }
+    case 'fxtoggle': { const host = b.parentElement.querySelector('[data-fx]'); FSEX.toggle(host); break; }
+    case 'plkapat': if (!PL) break; if (PL.i === 0 || PL.i >= PL.steps.length) plClose(false); else { clearInterval(PL.iv); PL.calisiyor = false; PL.erken = true; PL.i = PL.steps.length; plDraw(); } break;
+    case 'plbitir': plClose(true); break;
+    case 'plvazgec': plClose(false); break;
+    case 'plsonraki': { if (!PL) break; const st = PL.steps[PL.i]; const kg = $('[data-plk="kg"]'), tk = $('[data-plk="tekrar"]'); if (st && st.tip === 'is' && kg && (+kg.value > 0 || (tk && +tk.value > 0))) PL.kayit[st.it.ex] = { kg: +kg.value || 0, tekrar: tk ? +tk.value || 0 : 0 }; plNext(); break; }
+    case 'plgeri': if (!PL) break; clearInterval(PL.iv); PL.calisiyor = false; PL.kalan = null; PL.i = Math.max(0, PL.i - 1); while (PL.i > 0 && PL.steps[PL.i].tip === 'din') PL.i--; PL.done.delete(PL.i); plDraw(); break;
+    case 'plbaslat': { if (!PL) break; const st = PL.steps[PL.i]; const tot = st.it.dk ? st.it.dk * 60 : st.it.sn; if (PL.kalan != null && PL.kalan > 0 && PL.kalan < tot) { PL.calisiyor = true; clearInterval(PL.iv); PL.iv = setInterval(plTick, 250); } else plStartTimer(tot); plDraw(); break; }
+    case 'pldur': if (!PL) break; PL.calisiyor = false; clearInterval(PL.iv); plDraw(); break;
+    case 'plek': if (!PL) break; PL.kalan += 15; { const el = $('#plt'); if (el) el.textContent = fmtSn(PL.kalan); } break;
     case 'havuzevet': { const hv = FSHAVUZ.durum(S); hv.onay = true; let n = 0; if (havuzBekleyen) { n = FSHAVUZ.kuyrugaEkle(S, havuzBekleyen.market, havuzBekleyen.tarih, havuzBekleyen.kalemler); havuzBekleyen = null; } save(); closeSheet(); toast(n ? 'Teşekkürler, ' + n + ' fiyat ortak havuza gidiyor' : 'Fiyat paylaşımı açıldı'); havuzSync(true); break; }
     case 'havuzhayir': { FSHAVUZ.durum(S).onay = false; havuzBekleyen = null; save(); closeSheet(); toast('Fiyatların yalnızca bu telefonda kalacak'); break; }
     case 'havuzac': { havuzBekleyen = null; sHavuzOnay(); break; }
@@ -893,7 +1122,9 @@ document.addEventListener('click', (e) => {
     case 'maddset': { const box = $('#s_hane'); const i = box.children.length + 1; box.insertAdjacentHTML('beforeend', memberRow({ ad: '', yas: 30, cinsiyet: 'k', boy: 165, kilo: 65, hedef: 'koru' }, i)); break; }
     case 'mdel': { const el = b.closest('[data-mem]'); if (el) el.remove(); break; }
     // onboarding
-    case 'obnext': if (OB.step === 3) OB.hane = readMembers($('#ob_hane')); if (OB.step >= OB_STEPS - 1) finishOB(); else { OB.step++; if (OB.step === 5) OB.minB = null; drawOB(); } break;
+    case 'obnext': if (OB.step === 3) OB.hane = readMembers($('#ob_hane')); if (OB.step >= OB_STEPS - 1) finishOB(); else { OB.step++; if (OB.step === 6) OB.minB = null; drawOB(); } break;
+    case 'obsp': { const f = b.dataset.f; OB.spor[f] = ['gun', 'sure', 'seviye'].includes(f) ? +v : v; drawOB(); break; }
+    case 'obspsakat': { const a2 = OB.spor.sakat; const i = a2.indexOf(v); if (i >= 0) a2.splice(i, 1); else a2.push(v); drawOB(); break; }
     case 'obback': if (OB.step === 3) OB.hane = readMembers($('#ob_hane')); OB.step = Math.max(0, OB.step - 1); drawOB(); break;
     case 'obdemo': $('#full').hidden = true; OB = null; S = demoState(); save(); genPlan(() => { S.tamam['0K'] = true; save(); go('bugun'); }); break;
     case 'obset': { const sc = b.dataset.sc, f = b.dataset.f; const val = f === 'aktivite' ? +v : v; if (sc === 'p') OB.p[f] = val; else if (sc === 't') OB.t[f] = val; else OB[f] = val; if (f === 'butceTipi' || f === 'strateji') OB.minB = null; drawOB(); break; }
@@ -915,6 +1146,8 @@ document.addEventListener('change', (e) => {
   if (t.dataset.obt) { OB.t[t.dataset.obt] = t.checked; OB.minB = null; }
   if (t.dataset.obx === 'yag') OB.t.pisirmeYagi = t.checked ? 'aycicek' : 'zeytin';
   if (t.dataset.obx === 'temel') { OB.temel = t.checked; OB.minB = null; }
+  if (t.dataset.spx && spDraft) { if (t.dataset.spx === 'aktif') spDraft.aktif = t.checked; else { spDraft.evEkipman = (spDraft.evEkipman || []).filter((x) => x !== t.dataset.spx); if (t.checked) spDraft.evEkipman.push(t.dataset.spx); } }
+  if (t.dataset.obs && OB) { OB.spor.dambil = t.checked; }
   if (t.dataset.obn && OB.step === 4) drawOB();
   if (t.dataset.rc && pendingReceipt) { const l = pendingReceipt.lines[+t.dataset.i]; if (t.dataset.rc === 'on') l.on = t.checked; if (t.dataset.rc === 'ing') l.ingId = t.value || null; if (t.dataset.rc === 't') l.tutar = Math.max(0, +t.value || 0); if (t.dataset.rc === 'g') l.g = Math.max(0, +t.value || 0); const y = $('#sheet .panel').scrollTop; drawReview(); $('#sheet .panel').scrollTop = y; }
 });
@@ -928,12 +1161,12 @@ document.addEventListener('change', (e) => {
   rd.readAsText(t.files[0]);
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#sheet').hidden) closeSheet(); });
-window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (['bugun', 'menu', 'liste', 'kiler', 'butce'].includes(h) && h !== tab && S && S.plan) go(h); });
+window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (['bugun', 'menu', 'spor', 'liste', 'kiler', 'butce'].includes(h) && h !== tab && S && S.plan) go(h); });
 
 // ---------- açılış ----------
 function start(data) {
   S = (data && data.S) || load();
-  const h = location.hash.slice(1); if (['bugun', 'menu', 'liste', 'kiler', 'butce'].includes(h)) tab = h;
+  const h = location.hash.slice(1); if (['bugun', 'menu', 'spor', 'liste', 'kiler', 'butce'].includes(h)) tab = h;
   if (window.claude && window.claude.hot && window.claude.hot.snapshot) { try { window.claude.hot.snapshot(() => ({ S })); } catch (e) { /* yok */ } }
   if (!S || !S.onboarded) { startOnboarding(); return; }
   ['tamam', 'su', 'liste', 'fiyatlar', 'kiler'].forEach((k) => { if (!S[k] || typeof S[k] !== 'object') S[k] = {}; });

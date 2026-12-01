@@ -1,6 +1,6 @@
 # FitSepet
 
-Bütçene göre diyet: haftalık menü, gramajlı tarifler, market fiyatlı alışveriş listesi, fiş okuma ve mutfak bütçesi.
+Bütçene göre diyet: haftalık menü, gramajlı tarifler, market fiyatlı alışveriş listesi, fiş okuma, mutfak bütçesi ve salonda/evde animasyonlu antrenman planı.
 
 Uygulama: https://fitsepet.github.io
 
