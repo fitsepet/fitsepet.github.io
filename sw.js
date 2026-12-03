@@ -4,7 +4,7 @@
  * - Yazı tipleri ve fiş okuma motoru (jsDelivr) ilk kullanımda önbelleğe alınır.
  * Yeni sürüm yayınlarken yalnızca SURUM'u artır.
  */
-const SURUM = 'fitsepet-1.4.0';
+const SURUM = 'fitsepet-1.5.0';
 const RUNTIME = 'fitsepet-runtime-1';
 const SHELL = ['./', 'index.html', 'app.js', 'engine.js', 'ayar.js', 'data.js', 'ocr.js', 'havuz.js', 'egzersiz.js', 'manifest.webmanifest', 'gizlilik.html',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/favicon-64.png', 'icons/apple-touch-icon.png'];

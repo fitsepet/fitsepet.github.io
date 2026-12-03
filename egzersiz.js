@@ -563,7 +563,151 @@
       sahne: [['r', 74, 10, 80, 135, 'fx-wall', 0]],
       kf: [
         { hip: [100, 64], t: 90, L: { n: { to: [110, G] }, f: { to: [94, G] } }, A: { n: { to: [84, 115], s: 1 }, f: { a: [-88, -86] } }, ms: 1800 },
-        { hip: [104, 63], t: 84, L: { n: { to: [110, G] }, f: { to: [94, G] } }, A: { n: { to: [84, 115], s: 1 }, f: { a: [-86, -84] } }, ms: 1800 }] }
+        { hip: [104, 63], t: 84, L: { n: { to: [110, G] }, f: { to: [94, G] } }, A: { n: { to: [84, 115], s: 1 }, f: { a: [-86, -84] } }, ms: 1800 }] },
+    // ===== Ek salon makineleri ve aletleri =====
+    { id: 'hacksquat', ad: 'Hack squat makinesi', kalip: 'diz', yer: ['salon'], mak: true, sev: 1, etki: 'dusuk', stres: ['diz'], met: 5.0, tip: 'tekrar',
+      nasil: ['Sırtını mindere, omuzlarını pedlerin altına yerleştir; ayaklar platformda omuz genişliğinde.', 'Kilidi aç, dizlerini bükerek kızağı uyluklar platforma paralel olana kadar indir.', 'Topuklarından iterek kalk; dizleri tam kilitleme.'], hata: 'Topukları platformdan kaldırmak, dizleri içe çökertmek.',
+      sahne: [['l', 91, 10, 63, 120, 'fx-eq', 4], ['l', 104, 14, 128, 34, 'fx-eq', 5], ['l', 54, 10, 132, 10, 'fx-eq', 4]],
+      ciz: (J, D) => { const a = angOf(J.hip, J.sh); const b = dir(a + 90); D.ln(add(J.hip, b, 6), add(add(J.sh, b, 6), dir(a), 3), 'fx-pad', 7, 1); D.c(add(J.sh, dir(a), 3), 3.6, 'fx-eqf'); },
+      kf: [
+        { hip: [88, 62], t: 104, L: { n: { to: [114, 21], ft: 38 }, f: { to: [112, 21], ft: 38 } }, A: { n: { rs: [7, -6], s: -1 }, f: { rs: [6, -6], s: -1 } }, ms: 1000, h: 200 },
+        { hip: [93.3, 40.7], t: 104, L: { n: { to: [114, 21], ft: 38 }, f: { to: [112, 21], ft: 38 } }, A: { n: { rs: [7, -6], s: -1 }, f: { rs: [6, -6], s: -1 } }, ms: 1000, h: 200 }] },
+    { id: 'smithsquat', ad: 'Smith makinesinde squat', kalip: 'diz', yer: ['salon'], mak: true, props: ['halterSirt'], sev: 1, etki: 'orta', stres: ['diz'], met: 5.5, tip: 'tekrar',
+      nasil: ['Barın altına gir, bar omuzlarının arkasında; ayaklarını bir adım öne al.', 'Barı çevirip kancadan kurtar; kalçanı geriye ve aşağı indir.', 'Uyluklar paralele yaklaşınca topuklarından iterek kalk; bitince barı kancaya geri çevir.'], hata: 'Ayakları barın tam altına koyup dizleri çok öne itmek.',
+      sahne: [['l', 89, 10, 89, 142, 'fx-eq', 2.5], ['l', 95, 10, 95, 142, 'fx-eq', 2.5], ['l', 70, 10, 120, 10, 'fx-eq', 4]],
+      kf: [
+        { hip: [92, 64], t: 90, L: { n: { to: [102, G] }, f: { to: [99, G] } }, A: { n: { rs: [-6, 4], s: -1 }, f: { rs: [-7, 4], s: -1 } }, ms: 1100, h: 250 },
+        { hip: [80, 42], t: 68, L: { n: { to: [102, G] }, f: { to: [99, G] } }, A: { n: { rs: [-6, 4], s: -1 }, f: { rs: [-7, 4], s: -1 } }, ms: 1000, h: 200 }] },
+    { id: 'seatedlegcurl', ad: 'Oturarak leg curl', kalip: 'hamstring', yer: ['salon'], mak: true, sev: 1, etki: 'dusuk', met: 4.0, tip: 'tekrar',
+      nasil: ['Dizlerin makinenin dönme noktası hizasında otur; uyluk pedi dizlerinin hemen üstünde.', 'Alttaki pedi topuklarınla koltuğun altına doğru çek.', 'Bacaklar düzleşene kadar kontrollü bırak.'], hata: 'Kalçayı koltuktan kaldırıp ağırlığı savurmak.',
+      sahne: [['l', 82, 38, 82, 10, 'fx-eq', 4], ['r', 58, 37, 104, 42, 'fx-wood', 2], ['l', 70, 44, 65, 92, 'fx-pad', 7], ['l', 56, 10, 112, 10, 'fx-eq', 4], ['l', 86, 55, 106, 55, 'fx-pad', 6], ['c', 104, 47, 3, 'fx-eqf']],
+      ciz: (J, D) => { const k = J.L.n.j, a = J.L.n.e; const an = angOf(k, a); const p = add(a, dir(an - 90), 5.5); D.ln([104, 47], add(a, dir(an), 2), 'fx-rail', 3, 1); D.c(p, 4.4, 'fx-eqf'); },
+      kf: [
+        { hip: [78, 46], t: 98, L: { n: { a: [2, -2], ft: 85 }, f: { a: [3, -4], ft: 83 } }, A: { n: { to: [82, 46], s: -1 }, f: { to: [80, 46], s: -1 } }, ms: 900, h: 150 },
+        { hip: [78, 46], t: 98, L: { n: { a: [2, -120], ft: -20 }, f: { a: [3, -118], ft: -22 } }, A: { n: { to: [82, 46], s: -1 }, f: { to: [80, 46], s: -1 } }, ms: 900, h: 350 }] },
+    { id: 'seatedcalf', ad: 'Oturarak baldır makinesi', kalip: 'baldir', yer: ['salon'], mak: true, sev: 1, etki: 'dusuk', met: 3.0, tip: 'tekrar',
+      nasil: ['Otur, pedi dizlerinin üstüne indir; ayak uçların platformun kenarında.', 'Topuklarını olabildiğince yukarı kaldır, tepede 1 saniye bekle.', 'Topuklarını platformun biraz altına kadar yavaşça indir.'], hata: 'Hızlı yaylanıp hareket aralığını kısaltmak.',
+      sahne: [['r', 56, 36, 92, 41, 'fx-wood', 2], ['l', 74, 36, 74, 10, 'fx-eq', 4], ['r', 98, 10, 116, 17, 'fx-eqbox', 2], ['l', 124, 10, 124, 66, 'fx-eq', 4]],
+      ciz: (J, D) => { const q = J.L.n.j; D.ln([q[0] - 7, q[1] + 6], [q[0] + 7, q[1] + 6], 'fx-pad', 6); D.ln([q[0] + 7, q[1] + 6], [124, 62], 'fx-rail', 3, 1); },
+      kf: [
+        { hip: [74, 44], t: 92, L: { n: { to: [100, 17], ft: 15 }, f: { to: [98, 17], ft: 15 } }, A: { n: { to: [96, 54], s: -1 }, f: { to: [94, 54], s: -1 } }, ms: 900, h: 150 },
+        { hip: [74, 44], t: 92, L: { n: { to: [100, 24], ft: -40 }, f: { to: [98, 24], ft: -40 } }, A: { n: { to: [96, 61], s: -1 }, f: { to: [94, 61], s: -1 } }, ms: 900, h: 450 }] },
+    { id: 'cablefly', ad: 'Kablo crossover (göğüs açış)', kalip: 'gogusiz', yer: ['salon'], mak: true, v: 'on', kolOn: true, sev: 1, etki: 'dusuk', stres: ['omuz'], met: 4.0, tip: 'tekrar',
+      nasil: ['Makaraları omuz hizasının üstüne ayarla, iki tutamağı al ve bir adım öne çık.', 'Dirsekler hafif bükük, kolları önde ve aşağıda birleştir; göğsünü sık.', 'Göğsünde hafif gerilme hissedene kadar kontrollü aç.'], hata: 'Dirsekleri bükerek hareketi itişe çevirmek.',
+      sahne: [['l', 20, 10, 20, 140, 'fx-eq', 4], ['l', 180, 10, 180, 140, 'fx-eq', 4], ['c', 25, 128, 3, 'fx-eqf'], ['c', 175, 128, 3, 'fx-eqf']],
+      ciz: (J, D) => { D.ln([175, 128], J.A.n.e, 'fx-cable', 1.4, 1); D.ln([25, 128], J.A.f.e, 'fx-cable', 1.4, 1); },
+      kf: [
+        { hip: [100, 64], t: 90, L: { n: { to: [110, G] }, f: { to: [90, G] } }, A: { n: { a: [35, 25] }, f: { a: [145, 155] } }, ms: 1000, h: 200 },
+        { hip: [100, 64], t: 90, L: { n: { to: [110, G] }, f: { to: [90, G] } }, A: { n: { a: [-55, -140], k: [0.8, 1] }, f: { a: [-125, -40], k: [0.8, 1] } }, ms: 1000, h: 300 }] },
+    { id: 'reversefly', ad: 'Ters kelebek (arka omuz)', kalip: 'arkaomuz', yer: ['salon'], mak: true, v: 'on', kolOn: true, sev: 1, etki: 'dusuk', met: 3.5, tip: 'tekrar',
+      nasil: ['Pec deck makinesine ters otur, göğsün pede yaslı; tutamaklar önde, omuz hizasında.', 'Kolları hafif bükük tutarak yana doğru aç; kürek kemiklerini sık.', 'Kontrollü öne getir; ağırlıkları çarptırma.'], hata: 'Omuzları kulaklara kaldırmak.',
+      sahne: SEAT_ON,
+      ciz: (J, D) => { for (const k of ['n', 'f']) { const w = J.A[k].e; D.ln([w[0], w[1] - 4], [w[0], w[1] + 4], 'fx-eq', 3.5); D.ln([w[0], w[1] + 4], [100, 128], 'fx-rail', 2.5, 1); } },
+      kf: [
+        { hip: [100, 46], t: 90, L: LEG_SEAT_ON, A: { n: { a: [0, 0], k: [-0.35, -0.35] }, f: { a: [180, 180], k: [-0.35, -0.35] } }, ms: 1000, h: 150 },
+        { hip: [100, 46], t: 90, L: LEG_SEAT_ON, A: { n: { a: [0, 0] }, f: { a: [180, 180] } }, ms: 1000, h: 350 }] },
+    { id: 'cablecurl', ad: 'Kablo biceps curl', kalip: 'biceps', yer: ['salon'], mak: true, sev: 1, etki: 'dusuk', met: 4.0, tip: 'tekrar',
+      nasil: ['Alt makaraya bar ya da ip tak, makineye dönük dur.', 'Dirseklerini gövdene sabitleyip barı omuzlarına doğru kıvır.', 'Kollar uzayana kadar kontrollü indir.'], hata: 'Gövdeyi geriye atarak kaldırmak.',
+      sahne: [['l', 152, 10, 152, 130, 'fx-eq', 4], ['c', 147, 16, 3.2, 'fx-eqf']],
+      ciz: (J, D) => { const m = lerpP(J.A.n.e, J.A.f.e, 0.5); D.ln([147, 16], m, 'fx-cable', 1.4, 1); D.ln([m[0], m[1] - 4], [m[0], m[1] + 4], 'fx-eq', 3.5); },
+      kf: [
+        Object.assign(stand(94), { A: { n: { a: [-92, -88] }, f: { a: [-88, -86] } }, ms: 800, h: 150 }),
+        Object.assign(stand(94), { A: { n: { a: [-92, 75] }, f: { a: [-88, 78] } }, ms: 800, h: 250 })] },
+    { id: 'kablolateral', ad: 'Kablo yana açış (tek kol)', kalip: 'yanomuz', yer: ['salon'], mak: true, v: 'on', tek: true, sev: 1, etki: 'dusuk', stres: ['omuz'], met: 3.5, tip: 'tekrar',
+      nasil: ['Alt makaranın yanında dur, tutamağı uzaktaki elinle tut; diğer elinle makineye tutun.', 'Kolunu dirseğin hafif bükük, omuz hizasına kadar yana kaldır.', 'Yavaşça indir; set bitince taraf değiştir.'], hata: 'Gövdeyi yana yatırarak kaldırmak.',
+      sahne: [['l', 20, 10, 20, 140, 'fx-eq', 4], ['c', 25, 16, 3, 'fx-eqf']],
+      ciz: (J, D) => { D.ln([25, 16], J.A.n.e, 'fx-cable', 1.4); },
+      kf: [
+        { hip: [100, 64], t: 90, L: { n: { to: [108, G] }, f: { to: [92, G] } }, A: { n: { a: [-120, -118] }, f: { to: [26, 86], s: 1 } }, ms: 1000, h: 150 },
+        { hip: [100, 64], t: 90, L: { n: { to: [108, G] }, f: { to: [92, G] } }, A: { n: { a: [2, -4] }, f: { to: [26, 86], s: 1 } }, ms: 1000, h: 300 }] },
+    { id: 'woodchopper', ad: 'Kablo oduncu (woodchop)', kalip: 'oblik', yer: ['salon'], mak: true, v: 'on', tek: true, sev: 1, etki: 'dusuk', stres: ['bel'], met: 4.0, tip: 'tekrar',
+      nasil: ['Makarayı en üste ayarla, yan dönüp tutamağı iki elinle tut; ayaklar geniş.', 'Kolları düz tutarak tutamağı çapraz olarak karşı dizine doğru indir; gövden dönsün, kalçan sabit kalsın.', 'Kontrollü başlangıca dön; set bitince taraf değiştir.'], hata: 'Hareketi belden bükerek yapmak.',
+      sahne: [['l', 180, 10, 180, 140, 'fx-eq', 4], ['c', 175, 132, 3, 'fx-eqf']],
+      ciz: (J, D) => { const m = lerpP(J.A.n.e, J.A.f.e, 0.5); D.ln([175, 132], m, 'fx-cable', 1.4); D.c(m, 3, 'fx-eqf'); },
+      kf: [
+        { hip: [102, 63], t: 84, L: { n: { to: [118, G] }, f: { to: [84, G] } }, A: { n: { to: [134, 122] }, f: { to: [131, 120] } }, ms: 900, h: 150 },
+        { hip: [97, 59], t: 97, L: { n: { to: [118, G] }, f: { to: [84, G] } }, A: { n: { to: [76, 48] }, f: { to: [73, 50] } }, ms: 900, h: 250 }] },
+    { id: 'pullup', ad: 'Barfiks', kalip: 'cekmedikey', yer: ['salon'], v: 'on', sev: 3, etki: 'orta', stres: ['omuz'], met: 8.0, tip: 'tekrar',
+      nasil: ['Barı omuzlarından biraz geniş, avuçlar öne bakacak şekilde kavra; sarkarak başla.', 'Kürek kemiklerini aşağı çekip göğsünü bara doğru kaldır; çenen barı geçsin.', 'Kollar uzayana kadar kontrollü in. Yapamıyorsan destekli barfiks ile başla.'], hata: 'Bacakları savurarak momentumla çıkmak.',
+      sahne: [['l', 56, 132, 144, 132, 'fx-eq', 4], ['l', 56, 132, 56, 146, 'fx-eq', 4], ['l', 144, 132, 144, 146, 'fx-eq', 4]],
+      kf: [
+        { hip: [100, 66.5], t: 90, L: { n: { a: [-86, -92] }, f: { a: [-94, -88] } }, A: { n: { to: [126, 132] }, f: { to: [74, 132] } }, ms: 1100, h: 200 },
+        { hip: [100, 88.5], t: 90, L: { n: { a: [-86, -96] }, f: { a: [-94, -84] } }, A: { n: { to: [126, 132] }, f: { to: [74, 132] } }, ms: 1100, h: 300 }] },
+    { id: 'assistedpullup', ad: 'Destekli barfiks makinesi', kalip: 'cekmedikey', yer: ['salon'], mak: true, v: 'on', sev: 1, etki: 'dusuk', stres: ['omuz'], met: 5.0, tip: 'tekrar',
+      nasil: ['Dizlerini destek pedine koy; destek ağırlığı arttıkça hareket kolaylaşır.', 'Tutamakları kavra, göğsünü yukarı kaldırarak çeneni tutamak hizasına çek.', 'Kollar uzayana kadar kontrollü in.'], hata: 'Omuzları kulaklara kaldırıp kollarla asılmak.',
+      sahne: [['l', 56, 132, 144, 132, 'fx-eq', 4], ['l', 56, 10, 56, 132, 'fx-eq', 4], ['l', 144, 10, 144, 132, 'fx-eq', 4], ['l', 56, 10, 144, 10, 'fx-eq', 4]],
+      ciz: (J, D) => { const a = J.L.n.j, b = J.L.f.j; const y = Math.min(a[1], b[1]) - 5; D.ln([b[0] - 6, y], [a[0] + 6, y], 'fx-pad', 6); D.ln([100, y - 3], [100, 10], 'fx-rail', 3, 1); },
+      kf: [
+        { hip: [100, 66.5], t: 90, L: { n: { a: [-88, -90], k: [1, 0.3] }, f: { a: [-92, -90], k: [1, 0.3] } }, A: { n: { to: [126, 132] }, f: { to: [74, 132] } }, ms: 1100, h: 200 },
+        { hip: [100, 88.5], t: 90, L: { n: { a: [-88, -90], k: [1, 0.3] }, f: { a: [-92, -90], k: [1, 0.3] } }, A: { n: { to: [126, 132] }, f: { to: [74, 132] } }, ms: 1100, h: 300 }] },
+    { id: 'dips', ad: 'Paralel bar dips', kalip: 'triceps', yer: ['salon'], sev: 2, etki: 'orta', stres: ['omuz'], met: 6.0, tip: 'tekrar',
+      nasil: ['Paralel barlarda kolların düz, omuzların aşağıda dur; dizlerini bükebilirsin.', 'Gövdeni hafifçe öne eğip dirsekler 90 derece olana kadar in.', 'Avuçlarından iterek kollarını uzat. Zorlanırsan destekli makinede yap.'], hata: 'Çok derine inip omzu zorlamak.',
+      sahne: [['l', 80, 82, 122, 82, 'fx-eq', 4], ['l', 116, 82, 116, 10, 'fx-eq', 4], ['l', 86, 82, 86, 10, 'fx-eq', 4]],
+      kf: [
+        { hip: [95.6, 83.1], t: 86, L: { n: { a: [-100, -150], ft: -60 }, f: { a: [-102, -152], ft: -62 } }, A: { n: { to: [100, 84] }, f: { to: [98, 84] } }, ms: 1000, h: 150 },
+        { hip: [86.9, 66.7], t: 78, L: { n: { a: [-104, -152], ft: -62 }, f: { a: [-106, -154], ft: -64 } }, A: { n: { to: [100, 84] }, f: { to: [98, 84] } }, ms: 1000, h: 150 }] },
+    { id: 'inclinedambil', ad: 'Eğimli dambıl press', kalip: 'itmeyatay', yer: ['salon'], props: ['dambil'], sev: 1, etki: 'dusuk', stres: ['omuz'], met: 5.0, tip: 'tekrar',
+      nasil: ['Sehpanın sırtını 30–45 dereceye ayarla, dambıllar göğsünün üst kısmı hizasında.', 'Dambılları yukarı, birbirine yaklaştırarak it.', 'Dirsekler gövde hizasının biraz altına inene kadar kontrollü indir.'], hata: 'Kalçayı sehpadan kaldırmak.',
+      sahne: [['r', 90, 31, 114, 36, 'fx-wood', 2], ['l', 100, 31, 100, 10, 'fx-eq', 4], ['l', 95, 35, 62, 59, 'fx-pad', 7], ['l', 76, 44, 82, 10, 'fx-eq', 4]],
+      kf: [
+        { hip: [98, 40], t: 145, L: { n: { to: [122, G] }, f: { to: [119, G] } }, A: { n: { to: [75, 70] }, f: { to: [73, 70] } }, ms: 1000, h: 150 },
+        { hip: [98, 40], t: 145, L: { n: { to: [122, G] }, f: { to: [119, G] } }, A: { n: { to: [74, 94] }, f: { to: [72, 94] } }, ms: 1000, h: 150 }] },
+    { id: 'barbellrow', ad: 'Halter row (eğilerek)', kalip: 'cekmeyatay', yer: ['salon'], sev: 2, etki: 'dusuk', stres: ['bel'], met: 5.5, tip: 'tekrar',
+      nasil: ['Barı omuz genişliğinde kavra, dizler hafif bükük; gövdeni sırtın düz kalacak şekilde öne eğ.', 'Barı göbeğine doğru çek, dirsekler geriye gitsin; kürek kemiklerini sık.', 'Kollar uzayana kadar kontrollü indir; sırtını yuvarlama.'], hata: 'Gövdeyi kaldırıp indirerek çekmek.',
+      ciz: (J, D) => { const m = lerpP(J.A.n.e, J.A.f.e, 0.5); D.c(m, 10, 'fx-plate'); D.c(m, 2.4, 'fx-hub'); },
+      kf: [
+        { hip: [80, 62], t: 20, L: { n: { to: [97, G] }, f: { to: [94, G] } }, A: { n: { to: [113, 40] }, f: { to: [111, 40] } }, ms: 900, h: 150 },
+        { hip: [80, 62], t: 20, L: { n: { to: [97, G] }, f: { to: [94, G] } }, A: { n: { to: [97, 59] }, f: { to: [95, 59] } }, ms: 900, h: 300 }] },
+    { id: 'swing', ad: 'Kettlebell / dambıl swing', kalip: 'kalca', yer: ['ev', 'salon'], ekip: ['dambil'], props: ['dambilGogus'], sev: 2, etki: 'orta', stres: ['bel'], met: 8.0, tip: 'tekrar',
+      nasil: ['Ayaklar omuzlarından geniş; ağırlığı iki elinle tut, kalçanı geriye it.', 'Ağırlığı bacaklarının arasından geriye savur, sonra kalçanı sertçe öne iterek göğüs hizasına kadar yükselt.', 'Ağırlığı kollarla kaldırma; güç kalçadan gelsin, sırtın düz kalsın.'], hata: 'Squat yapar gibi çömelmek, beli yuvarlamak.',
+      kf: [
+        { hip: [76, 54], t: 30, L: { n: { to: [98, G] }, f: { to: [95, G] } }, A: { n: { to: [88, 42] }, f: { to: [87, 42] } }, ms: 450, h: 60 },
+        { hip: [86, 60], t: 60, L: { n: { to: [98, G] }, f: { to: [95, G] } }, A: { n: { to: [118, 54] }, f: { to: [117, 54] } }, ms: 330 },
+        { hip: [94, 64], t: 92, L: { n: { to: [98, G] }, f: { to: [95, G] } }, A: { n: { to: [128, 96] }, f: { to: [127, 96] } }, ms: 450, h: 80 },
+        { hip: [86, 60], t: 60, L: { n: { to: [98, G] }, f: { to: [95, G] } }, A: { n: { to: [118, 54] }, f: { to: [117, 54] } }, ms: 330 }] },
+    { id: 'battlerope', ad: 'Savaş halatı', kalip: 'kardiyo', yer: ['salon'], sev: 1, etki: 'orta', stres: ['omuz'], met: 8.0, tip: 'sure',
+      nasil: ['Halatın uçlarını tut, dizlerini bük; gövden hafif öne eğik.', 'Kollarını sırayla hızlıca yukarı aşağı sallayarak halatta dalga oluştur.', 'Karnın sıkı, nefesini düzenli tut; süre bitince dinlen.'], hata: 'Dizleri düz tutup belden sallanmak.',
+      sahne: [['r', 180, 10, 190, 22, 'fx-eqbox', 2]],
+      ciz: (J, D) => {
+        const an = [182, 16];
+        for (const k of ['f', 'n']) {
+          const w = J.A[k].e; const A0 = (w[1] - 71) * 0.9; let p0 = w;
+          for (let i = 1; i <= 14; i++) { const s = i / 14; const p = [w[0] + (an[0] - w[0]) * s, w[1] + (an[1] - w[1]) * s + A0 * Math.sin(Math.PI * s * 3) * (1 - s)]; D.ln(p0, p, 'fx-cable', 2.2, k === 'f'); p0 = p; }
+        }
+      },
+      kf: [
+        { hip: [86, 52], t: 75, L: { n: { to: [100, G] }, f: { to: [74, G] } }, A: { n: { to: [122, 80] }, f: { to: [120, 62] } }, ms: 170 },
+        { hip: [86, 51], t: 75, L: { n: { to: [100, G] }, f: { to: [74, G] } }, A: { n: { to: [122, 71] }, f: { to: [120, 71] } }, ms: 170 },
+        { hip: [86, 52], t: 75, L: { n: { to: [100, G] }, f: { to: [74, G] } }, A: { n: { to: [122, 62] }, f: { to: [120, 80] } }, ms: 170 },
+        { hip: [86, 51], t: 75, L: { n: { to: [100, G] }, f: { to: [74, G] } }, A: { n: { to: [122, 71] }, f: { to: [120, 71] } }, ms: 170 }] },
+    { id: 'ipatlama', ad: 'İp atlama', kalip: 'kardiyo', yer: ['ev', 'salon'], ekip: ['ip'], sev: 2, etki: 'yuksek', stres: ['diz'], met: 11.0, tip: 'sure',
+      nasil: ['İpin sapları elinde, dirseklerin gövdene yakın.', 'İpi bileklerinle çevir; ayak uçlarında, yere yakın ve yumuşak zıpla.', 'Ritmini kaybedersen dur, nefeslen, yeniden başla.'], hata: 'Yüksek zıplamak, kollarla büyük daireler çizmek.',
+      ciz: (J, D) => {
+        const b = add(J.hip, [8, 4]); const w = J.A.n.e; const ph = Math.atan2(w[1] - b[1], w[0] - b[0]);
+        const c = add(J.hip, [0, 12]); const far = [c[0] + 30 * Math.cos(ph), c[1] + 66 * Math.sin(ph)];
+        const mid = (o) => [(w[0] + far[0]) / 2 + o * 14 * Math.cos(ph + Math.PI / 2), (w[1] + far[1]) / 2 + o * 14 * Math.sin(ph + Math.PI / 2)];
+        D.ln(w, mid(1), 'fx-cable', 1.6, 1); D.ln(mid(1), far, 'fx-cable', 1.6, 1); D.ln(far, mid(-1), 'fx-cable', 1.6); D.ln(mid(-1), J.A.f.e, 'fx-cable', 1.6);
+      },
+      kf: [270, 0, 90, 180].map((ph) => { const z = ph === 270 ? 5 : 0; const r = [8 + 2.5 * Math.cos(rad(ph)), 4 + 2.5 * Math.sin(rad(ph))]; return { hip: [96, 64 + z], t: 90, L: { n: { to: [99, G + z], ft: z ? -25 : 0 }, f: { to: [96, G + z], ft: z ? -25 : 0 } }, A: { n: { rh: r, s: -1 }, f: { rh: [r[0] - 2, r[1]], s: -1 } }, ms: 150 }; }) },
+    // ===== Ekipmansız seçenekler =====
+    { id: 'sandalyesquat', ad: 'Sandalyeye otur-kalk', kalip: 'diz', yer: ['ev', 'salon'], ekip: ['sandalye'], sev: 1, etki: 'dusuk', stres: ['diz'], met: 4.0, tip: 'tekrar',
+      nasil: ['Sağlam bir sandalyenin önünde dur, kollarını öne uzat.', 'Kalçanı geriye iterek sandalyeye dokunana kadar yavaşça otur.', 'Topuklarından iterek, ellerden destek almadan kalk.'], hata: 'Sandalyeye kendini bırakıp çökmek.',
+      sahne: [['r', 58, 38, 84, 42, 'fx-wood', 2], ['l', 61, 38, 61, 10, 'fx-pad', 3], ['l', 81, 38, 81, 10, 'fx-pad', 3], ['l', 60, 42, 58, 76, 'fx-pad', 4]],
+      kf: [
+        Object.assign(stand(98), { A: { n: { a: [-8, -8] }, f: { a: [-10, -10] } }, ms: 1100, h: 250 }),
+        { hip: [80, 45], t: 64, L: { n: { to: [101, G] }, f: { to: [98, G] } }, A: { n: { a: [4, 4] }, f: { a: [2, 2] } }, ms: 1100, h: 300 }] },
+    { id: 'duvarsinav', ad: 'Duvar şınavı', kalip: 'itmeyatay', yer: ['ev', 'salon'], ekip: ['duvar'], sev: 1, etki: 'dusuk', stres: ['omuz'], met: 3.5, tip: 'tekrar',
+      nasil: ['Duvara bir adım uzaklıkta dur, ellerini omuz hizasında duvara koy.', 'Vücudun düz kalarak göğsünü duvara yaklaştır.', 'Avuçlarından iterek geri dön. Kolaylaşınca dizüstü şınava geç.'], hata: 'Kalçayı geride bırakıp sadece başı yaklaştırmak.',
+      sahne: [['r', 147, 10, 153, 135, 'fx-wall', 0]],
+      kf: [
+        { hip: [97.4, 60.9], t: 70, L: { n: { to: [80, G], ft: 0 }, f: { to: [78, G], ft: 0 } }, A: { n: { to: [146, 96] }, f: { to: [146, 93] } }, ms: 900, h: 150 },
+        { hip: [103.9, 58], t: 62, L: { n: { to: [80, G], ft: 0 }, f: { to: [78, G], ft: 0 } }, A: { n: { to: [146, 96] }, f: { to: [146, 93] } }, ms: 900, h: 150 }] },
+    { id: 'masarow', ad: 'Masa altında ters row', kalip: 'cekmeyatay', yer: ['ev'], ekip: ['masa'], poz: 'sirtustu', sev: 1, etki: 'dusuk', met: 4.5, tip: 'tekrar',
+      nasil: ['Sağlam, devrilmeyen bir masanın altına uzan; masanın kenarını omuz genişliğinde kavra.', 'Topukların yerde, vücudun düz; göğsünü masanın kenarına doğru çek.', 'Kollar uzayana kadar kontrollü in. Dizlerini bükersen kolaylaşır.'], hata: 'Kalçanın sarkması; sallanan bir masa kullanmak.',
+      sahne: [['l', 50, 66, 122, 66, 'fx-pad', 5], ['l', 56, 66, 56, 10, 'fx-pad', 4], ['l', 116, 66, 116, 10, 'fx-pad', 4]],
+      kf: [
+        { hip: [88.9, 23.4], t: 12, L: { n: { a: [192, 192], ft: 80 }, f: { a: [193, 193], ft: 80 } }, A: { n: { to: [120, 64] }, f: { to: [118, 64] } }, ms: 1000, h: 150 },
+        { hip: [83.3, 38], t: 30, L: { n: { a: [210, 210], ft: 98 }, f: { a: [211, 211], ft: 98 } }, A: { n: { to: [120, 64] }, f: { to: [118, 64] } }, ms: 1000, h: 300 }] }
   ];
   // ---------- çalışan bölgeler: [ana (birincil), yardımcı (ikincil)] ----------
   const KAS = {
@@ -591,15 +735,42 @@
     bicyclecrunch: [['oblik', 'karin'], []], pikepushup: [['onomuz', 'triceps'], ['yanomuz', 'ustsirt']], tekbacakkopru: [['kalca', 'hamstring'], ['karin', 'yankalca']],
     yanlunge: [['adduktor', 'quad', 'kalca'], ['yankalca']], yanyatisbacak: [['yankalca'], ['oblik']],
     pelviktilt: [['karin'], ['kalca']], kedideve: [['bel'], ['karin', 'ustsirt']], duzbacak: [['quad'], ['karin']], duvarmelegi: [['ustsirt', 'arkaomuz'], ['yanomuz']],
-    baldiresnetme: [['baldir'], []], gogusesnetme: [['gogus'], ['onomuz']]
+    baldiresnetme: [['baldir'], []], gogusesnetme: [['gogus'], ['onomuz']],
+    hacksquat: [['quad', 'kalca'], ['adduktor', 'hamstring']], smithsquat: [['quad', 'kalca'], ['adduktor', 'hamstring', 'karin']], seatedlegcurl: [['hamstring'], ['baldir']],
+    seatedcalf: [['baldir'], []], cablefly: [['gogus'], ['onomuz']], reversefly: [['arkaomuz'], ['ustsirt']], cablecurl: [['biceps'], ['onkol']], kablolateral: [['yanomuz'], ['ustsirt']],
+    woodchopper: [['oblik'], ['karin', 'onomuz', 'kalca']], pullup: [['kanat', 'biceps'], ['ustsirt', 'arkaomuz', 'onkol', 'karin']], assistedpullup: [['kanat'], ['biceps', 'ustsirt', 'arkaomuz']],
+    dips: [['triceps', 'gogus'], ['onomuz']], inclinedambil: [['gogus', 'onomuz'], ['triceps']], barbellrow: [['kanat', 'ustsirt'], ['arkaomuz', 'biceps', 'bel', 'onkol']],
+    swing: [['kalca', 'hamstring'], ['bel', 'karin', 'onomuz', 'onkol']], battlerope: [['onomuz'], ['karin', 'onkol', 'quad']], ipatlama: [['baldir'], ['quad', 'onomuz']],
+    sandalyesquat: [['quad', 'kalca'], ['adduktor']], duvarsinav: [['gogus', 'triceps'], ['onomuz']], masarow: [['kanat', 'ustsirt'], ['biceps', 'arkaomuz', 'karin']]
   };
   const MAK = ['legpress', 'seatedrow', 'latpulldown', 'tricepspushdown', 'kosubandi', 'bisiklet'];
+  // Salondaki ekipman: kullanıcı olmayanları işaretler (salonYok), plan onlara göre kurulur
+  const ALET = [
+    { id: 'legpress', ad: 'Leg press', g: 'mak' }, { id: 'hacksquat', ad: 'Hack squat', g: 'mak' }, { id: 'smith', ad: 'Smith makinesi', g: 'mak' },
+    { id: 'legext', ad: 'Leg extension', g: 'mak' }, { id: 'legcurl', ad: 'Leg curl', g: 'mak' }, { id: 'abdadd', ad: 'Abduktor / adduktor', g: 'mak' },
+    { id: 'baldirmak', ad: 'Baldır makinesi', g: 'mak' }, { id: 'chestpress', ad: 'Göğüs press', g: 'mak' }, { id: 'pecdeck', ad: 'Pec deck (kelebek)', g: 'mak' },
+    { id: 'omuzpress', ad: 'Omuz press', g: 'mak' }, { id: 'latpull', ad: 'Lat pulldown', g: 'mak' }, { id: 'row', ad: 'Oturarak row', g: 'mak' },
+    { id: 'kablo', ad: 'Kablo istasyonu', g: 'mak' }, { id: 'destekbarfiks', ad: 'Destekli barfiks', g: 'mak' }, { id: 'hiper', ad: '45° sırt sehpası', g: 'mak' },
+    { id: 'halter', ad: 'Halter ve sehpa', g: 'serbest' }, { id: 'dambil', ad: 'Dambıl', g: 'serbest' }, { id: 'barfiks', ad: 'Barfiks barı', g: 'serbest' },
+    { id: 'paralel', ad: 'Paralel bar', g: 'serbest' }, { id: 'halat', ad: 'Savaş halatı', g: 'serbest' },
+    { id: 'kosubandi', ad: 'Koşu bandı', g: 'kardiyo' }, { id: 'bisiklet', ad: 'Kondisyon bisikleti', g: 'kardiyo' }, { id: 'eliptik', ad: 'Eliptik', g: 'kardiyo' },
+    { id: 'kurek', ad: 'Kürek makinesi', g: 'kardiyo' }, { id: 'merdiven', ad: 'Merdiven makinesi', g: 'kardiyo' }
+  ];
+  const ALET_EX = {
+    legpress: 'legpress', hacksquat: 'hacksquat', smithsquat: 'smith', legextension: 'legext', legcurl: 'legcurl', seatedlegcurl: 'legcurl', abduktor: 'abdadd', adduktor: 'abdadd',
+    seatedcalf: 'baldirmak', chestpress: 'chestpress', pecdeck: 'pecdeck', reversefly: 'pecdeck', shoulderpressmak: 'omuzpress', latpulldown: 'latpull', seatedrow: 'row',
+    facepull: 'kablo', tricepspushdown: 'kablo', kablocrunch: 'kablo', kablokickback: 'kablo', cablefly: 'kablo', cablecurl: 'kablo', woodchopper: 'kablo', kablolateral: 'kablo',
+    assistedpullup: 'destekbarfiks', backextension: 'hiper', pullup: 'barfiks', dips: 'paralel', kneeraise: 'paralel',
+    barbellsquat: 'halter', benchpress: 'halter', deadlift: 'halter', hipthrust: 'halter', barbellrow: 'halter', battlerope: 'halat',
+    kosubandi: 'kosubandi', bisiklet: 'bisiklet', eliptik: 'eliptik', kurek: 'kurek', merdiven: 'merdiven'
+  };
   const TEK = ['stepup', 'dambilrow', 'quadstretch', 'kalcaflexor'];
   const EXI = {};
   EX.forEach((e) => {
     EXI[e.id] = e; e.ekip = e.ekip || []; e.stres = e.stres || []; e.v = e.v || 'yan'; e.props = e.props || [];
     const m = KAS[e.id] || [[], []]; e.kb = m[0]; e.ki = m[1].filter((b) => !m[0].includes(b));
     if (MAK.includes(e.id)) e.mak = true; if (TEK.includes(e.id)) e.tek = true;
+    e.alet = ALET_EX[e.id] || (e.ekip.includes('dambil') || e.props.some((q) => q.startsWith('dambil')) ? 'dambil' : null);
     e.kardiyo = e.kalip === 'kardiyo' || ['yerindeyuruyus', 'stepjack'].includes(e.id);
   });
 
@@ -807,7 +978,7 @@
   const GUN = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'];
   const DEF_GUN = { 2: [1, 4], 3: [1, 3, 5], 4: [1, 2, 4, 5], 5: [1, 2, 3, 5, 6], 6: [1, 2, 3, 4, 5, 6] };
   function defaults(p) {
-    return { aktif: true, yer: 'ev', gunler: [1, 3, 5], sure: 30, seviye: 1, evEkipman: [], sakat: [], hedefBolge: [], makine: true, salonGunleri: [], degis: {}, yerGun: {}, kayit: [], son: {} };
+    return { aktif: true, yer: 'ev', gunler: [1, 3, 5], sure: 30, seviye: 1, evEkipman: [], sakat: [], hedefBolge: [], makine: true, salonYok: [], salonGunleri: [], degis: {}, yerGun: {}, kayit: [], son: {} };
   }
   function norm(sp) {
     const s = Object.assign(defaults(), sp || {});
@@ -818,6 +989,7 @@
     s.hedefBolge = [...new Set((s.hedefBolge || []).filter((k) => HEDEF_BOLGE[k]))].slice(0, 3);
     s.sakat = [...new Set((s.sakat || []).filter((k) => DESTEK[k]))];
     s.makine = s.makine !== false;
+    s.salonYok = [...new Set((s.salonYok || []).filter((k) => ALET.some((a) => a.id === k)))];
     return s;
   }
   function seedRand(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 100000) / 100000; }; }
@@ -833,7 +1005,8 @@
   function uygun(ex, yer, sp, gv, kalip) {
     if (kalip && ex.kalip !== kalip) return false;
     if (!ex.yer.includes(yer)) return false;
-    if (yer === 'ev') { const need = ex.ekip.filter((e) => ['dambil'].includes(e)); if (need.some((e) => !(sp.evEkipman || []).includes(e))) return false; }
+    if (yer === 'ev') { const need = ex.ekip.filter((e) => ['dambil', 'ip'].includes(e)); if (need.some((e) => !(sp.evEkipman || []).includes(e))) return false; }
+    if (yer === 'salon' && ex.alet && (sp.salonYok || []).includes(ex.alet)) return false;
     if (ex.sev > sp.seviye) return false;
     if (gv.yuksekYok && ex.etki === 'yuksek') return false;
     if (gv.sirtustuYok && ex.poz === 'sirtustu') return false;
@@ -850,19 +1023,22 @@
   };
   const ONCELIK = {
     salon: Object.assign({}, ORTAK, {
-      diz: ['legpress', 'gobletsquat', 'barbellsquat', 'sumosquat', 'squat', 'wallsit'], kalca: ['hipthrust', 'rdl', 'deadlift', 'glutebridge'], tekbacak: ['bulgarian', 'lunge', 'stepup', 'yanlunge'],
-      itmeyatay: ['chestpress', 'dambilbench', 'benchpress', 'pushup', 'dizustusinav'], gogusiz: ['pecdeck', 'chestpress', 'dambilbench'], itmedikey: ['shoulderpressmak', 'dambilpress', 'pikepushup'],
-      arkaomuz: ['facepull', 'dambilrow'], cekmeyatay: ['seatedrow', 'dambilrow'], cekmedikey: ['latpulldown'], sirt: ['backextension', 'superman', 'birddog'],
-      triceps: ['tricepspushdown', 'overheadtriceps', 'sandalyedips'], quad: ['legextension', 'legpress', 'gobletsquat'], hamstring: ['legcurl', 'rdl', 'tekbacakkopru'],
+      diz: ['legpress', 'hacksquat', 'smithsquat', 'gobletsquat', 'barbellsquat', 'sumosquat', 'squat', 'sandalyesquat', 'wallsit'], kalca: ['hipthrust', 'rdl', 'deadlift', 'swing', 'glutebridge'],
+      tekbacak: ['bulgarian', 'lunge', 'stepup', 'yanlunge'],
+      itmeyatay: ['chestpress', 'dambilbench', 'inclinedambil', 'benchpress', 'pushup', 'dizustusinav', 'duvarsinav'], gogusiz: ['pecdeck', 'cablefly', 'chestpress', 'inclinedambil', 'dambilbench', 'pushup'],
+      itmedikey: ['shoulderpressmak', 'dambilpress', 'pikepushup'], yanomuz: ['kablolateral', 'lateralraise'],
+      arkaomuz: ['reversefly', 'facepull', 'dambilrow', 'superman'], cekmeyatay: ['seatedrow', 'barbellrow', 'dambilrow'], cekmedikey: ['latpulldown', 'assistedpullup', 'pullup'],
+      sirt: ['backextension', 'superman', 'birddog'], triceps: ['tricepspushdown', 'dips', 'overheadtriceps', 'sandalyedips'], biceps: ['cablecurl', 'dambilcurl'],
+      quad: ['legextension', 'legpress', 'hacksquat', 'gobletsquat', 'wallsit'], hamstring: ['legcurl', 'seatedlegcurl', 'rdl', 'tekbacakkopru'], baldir: ['seatedcalf', 'calfraise'],
       gluteiz: ['hipthrust', 'kablokickback', 'donkeykick', 'glutebridge'], abduktor: ['abduktor', 'yanabacak', 'yanyatisbacak'], adduktor: ['adduktor', 'sumosquat', 'yanlunge'],
-      core: ['kablocrunch', 'plank', 'deadbug', 'crunch', 'birddog'], altkarin: ['kneeraise', 'reversecrunch', 'deadbug'],
-      kardiyo: ['eliptik', 'kurek', 'bisiklet', 'kosubandi', 'merdiven', 'mountain', 'highknees', 'stepjack'] }),
+      core: ['kablocrunch', 'plank', 'deadbug', 'crunch', 'birddog'], altkarin: ['kneeraise', 'reversecrunch', 'deadbug'], oblik: ['woodchopper', 'yanplank', 'russiantwist', 'bicyclecrunch'],
+      kardiyo: ['eliptik', 'kurek', 'bisiklet', 'kosubandi', 'merdiven', 'battlerope', 'mountain', 'highknees', 'ipatlama', 'stepjack'] }),
     ev: Object.assign({}, ORTAK, {
-      diz: ['gobletsquat', 'squat', 'sumosquat', 'wallsit'], kalca: ['rdl', 'glutebridge', 'tekbacakkopru'], tekbacak: ['lunge', 'bulgarian', 'stepup', 'yanlunge'],
-      itmeyatay: ['pushup', 'dizustusinav'], gogusiz: ['pushup', 'dizustusinav'], itmedikey: ['dambilpress', 'pikepushup'], arkaomuz: ['dambilrow', 'superman'],
-      cekmeyatay: ['dambilrow'], cekmedikey: [], sirt: ['superman', 'birddog'], triceps: ['sandalyedips', 'overheadtriceps'], quad: ['wallsit', 'squat', 'gobletsquat'],
+      diz: ['gobletsquat', 'squat', 'sumosquat', 'sandalyesquat', 'wallsit'], kalca: ['rdl', 'swing', 'glutebridge', 'tekbacakkopru'], tekbacak: ['lunge', 'bulgarian', 'stepup', 'yanlunge'],
+      itmeyatay: ['pushup', 'dizustusinav', 'duvarsinav'], gogusiz: ['pushup', 'dizustusinav', 'duvarsinav'], itmedikey: ['dambilpress', 'pikepushup'], arkaomuz: ['dambilrow', 'superman'],
+      cekmeyatay: ['dambilrow', 'masarow'], cekmedikey: [], sirt: ['superman', 'birddog'], triceps: ['sandalyedips', 'overheadtriceps'], quad: ['wallsit', 'squat', 'gobletsquat'],
       hamstring: ['tekbacakkopru', 'rdl', 'glutebridge'], gluteiz: ['donkeykick', 'glutebridge', 'tekbacakkopru'], abduktor: ['yanyatisbacak', 'yanabacak'], adduktor: ['sumosquat', 'yanlunge'],
-      kardiyo: ['highknees', 'mountain', 'jumpingjack', 'burpee', 'stepjack', 'yerindeyuruyus', 'yuruyus'] })
+      kardiyo: ['highknees', 'mountain', 'jumpingjack', 'ipatlama', 'burpee', 'stepjack', 'yerindeyuruyus', 'yuruyus'] })
   };
   // salonda: makine tercihine göre makineler öne (ya da sona)
   function sirala(list, yer, sp) {
@@ -1037,6 +1213,21 @@
     const liste = sirala((ONCELIK[S.yer][k] || []).concat(ONCELIK[S.yer][cur.kalip] || []), S.yer, sp).concat(EX.filter((e) => e.kalip === k || e.kalip === cur.kalip).map((e) => e.id)).concat(ayniBolge);
     return [...new Set(liste)].filter((id) => id !== it.ex && EXI[id] && uygun(EXI[id], S.yer, sp, gv));
   }
+  // hareket türü: makine / serbest ağırlık / vücut ağırlığı
+  function turOf(e) { if (e.mak) return 'makine'; if (['halter', 'dambil', 'halat'].includes(e.alet)) return 'serbest'; return 'vucut'; }
+  const TUR_AD = { makine: 'Makineyle', serbest: 'Serbest ağırlıkla', vucut: 'Vücut ağırlığıyla' };
+  // bu hareketin makinesi/aleti yoksa: aynı bölgeyi çalıştıran, o aleti gerektirmeyen seçenekler (yer: 'salon' ya da 'ev')
+  function yerine(id, spIn, profil, yer) {
+    const e = EXI[id]; if (!e) return []; const sp = norm(spIn); const gv = guvenlik(profil);
+    if (e.alet) sp.salonYok = [...new Set(sp.salonYok.concat([e.alet]))];
+    const ozel = ['esneme', 'isinma'];
+    const kar = e.kalip === 'kardiyo';
+    const ayni = (x) => (kar ? x.kardiyo : x.kalip !== 'kardiyo' && (x.kalip === e.kalip || (e.kb[0] && x.kb.includes(e.kb[0]))));
+    const sira = { makine: 0, serbest: 1, vucut: 2 };
+    const pr = (ONCELIK[yer || 'salon'][e.kalip] || []);
+    return EX.filter((x) => x.id !== id && !ozel.includes(x.kalip) && x.kalip !== 'destek' && ayni(x) && uygun(x, yer || 'salon', sp, gv))
+      .sort((a, b) => (sira[turOf(a)] - sira[turOf(b)]) || ((pr.indexOf(a.id) + 1 || 99) - (pr.indexOf(b.id) + 1 || 99)) || ((b.kb[0] === e.kb[0]) - (a.kb[0] === e.kb[0])));
+  }
   function hafta(spIn, profil, pazartesi) {
     const out = []; const d0 = new Date(pazartesi + 'T12:00:00');
     for (let i = 0; i < 7; i++) { const d = new Date(d0); d.setDate(d.getDate() + i); const iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); out.push({ tarih: iso, gun: d.getDay(), s: session(spIn, profil, iso) }); }
@@ -1066,5 +1257,5 @@
     return it.set + ' × ' + it.tekrar + ' tekrar' + her;
   }
 
-  root.FSEX = { EX, EXI, GUN, DEF_GUN, BOLGE, BOLGE_GRUP, HEDEF_BOLGE, DESTEK, destekOf, kasMetni, bodyMap, lvOf, bolgeHacim, defaults, norm, session, hafta, alternatives, guvenlik, dozMetni, itemSaniye, mount, mountAll, toggle, render, poseAt, solve, _uygun: uygun };
+  root.FSEX = { ALET, turOf, TUR_AD, yerine, EX, EXI, GUN, DEF_GUN, BOLGE, BOLGE_GRUP, HEDEF_BOLGE, DESTEK, destekOf, kasMetni, bodyMap, lvOf, bolgeHacim, defaults, norm, session, hafta, alternatives, guvenlik, dozMetni, itemSaniye, mount, mountAll, toggle, render, poseAt, solve, _uygun: uygun };
 })(typeof self !== 'undefined' ? self : this);
