@@ -3,7 +3,7 @@
 'use strict';
 const FS = window.FS, D = FS.D;
 const KEY = 'fitsepet.v1';
-const SURUM = '1.6';
+const SURUM = '1.6.1';
 const SURUM_TARIH = '4 Aralık 2026';
 let installEvt = null;
 const standalone = () => { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } };

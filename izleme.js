@@ -31,6 +31,12 @@
           release: 'fitsepet@' + (C.surum || ''),
           environment: ANDROID ? 'android' : 'web',
           sendDefaultPii: false,
+          // yalnızca hata: performans izleme ve ekran kaydı (replay) kesin kapalı
+          tracesSampleRate: 0,
+          replaysSessionSampleRate: 0,
+          replaysOnErrorSampleRate: 0,
+          integrations: (liste) => liste.filter((i) => !/Replay|BrowserTracing|Feedback/i.test(i.name)),
+          beforeSendTransaction: () => null,
           // konsol ve yazı alanı izleri gönderilmez (kişisel bilgi içerebilir)
           beforeBreadcrumb: (b) => (b && (b.category === 'console' || b.category === 'ui.input') ? null : b),
           beforeSend: (ev) => { if (!izin.hata) return null; if (ev.request) { delete ev.request.cookies; if (ev.request.url) ev.request.url = ev.request.url.split('?')[0]; } if (ev.user) delete ev.user.ip_address; return ev; }
