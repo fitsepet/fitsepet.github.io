@@ -94,10 +94,6 @@ h2.skyh{color:var(--sky)}
 .bmleg i.bm-p,.bmleg i.bm-l4{background:var(--green)}.bmleg i.bm-s{background:color-mix(in srgb,var(--green) 40%,var(--bmr))}
 .bmleg i.bm-l1{background:color-mix(in srgb,var(--green) 28%,var(--bmr))}.bmleg i.bm-l2{background:color-mix(in srgb,var(--green) 52%,var(--bmr))}.bmleg i.bm-l3{background:color-mix(in srgb,var(--green) 76%,var(--bmr))}
 .bmcard{margin-top:12px}
-.rfoto{margin:4px 0 14px;border-radius:16px;overflow:hidden;background:var(--bmb)}
-.rfoto img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover}
-.rfoto figcaption{font-size:11.5px;color:var(--mute);padding:6px 10px}
-.rfoto figcaption a{color:inherit}
 .grplbl{font-size:12.5px;font-weight:600;color:var(--mute);margin:12px 0 6px;letter-spacing:.2px}
 .aletbox{margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .aletbox summary{display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:600;min-height:36px}
@@ -183,8 +179,9 @@ ul.cues{margin:14px 0 0;padding-left:18px;font-size:14px;color:var(--mute)}ul.cu
 .tag.w{background:var(--wheatSoft);color:light-dark(#8a6213,#e9c46a)}
 .meal{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
 .meal:first-child{border-top:0}
-.meal .pl{width:52px;height:52px;flex:none;position:relative}
-.meal .pl .pf{position:absolute;inset:2px;width:48px;height:48px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px var(--card,#fff)}
+.meal .pl{width:52px;height:52px;flex:none}
+.meal.dis .pl{color:light-dark(#7a5510,#e9c46a)}
+.meal.dis .pl svg{width:52px;height:52px;display:block}
 .meal .nm{font-weight:600;font-size:15px;line-height:1.25}
 .meal .meta{font-size:13px;color:var(--mute);margin-top:2px;display:flex;gap:10px;flex-wrap:wrap}
 .meal .slot{font-size:12px;font-weight:600;color:var(--green)}
@@ -354,7 +351,6 @@ label.btn{cursor:pointer;position:relative}
 <script src="ayar.js"></script>
 <script src="izleme.js"></script>
 <script src="data.js"></script>
-<script src="fotolar.js"></script>
 <script src="engine.js"></script>
 <script src="ocr.js"></script>
 <script src="havuz.js"></script>

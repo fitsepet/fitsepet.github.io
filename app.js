@@ -3,8 +3,8 @@
 'use strict';
 const FS = window.FS, D = FS.D;
 const KEY = 'fitsepet.v1';
-const SURUM = '1.6.1';
-const SURUM_TARIH = '4 Aralık 2026';
+const SURUM = '1.7';
+const SURUM_TARIH = '5 Aralık 2026';
 let installEvt = null;
 const standalone = () => { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } };
 let S = null;           // durum
@@ -88,7 +88,7 @@ function fullRep() { if (cache.f && cache.f.v === ver) return cache.f.r; const r
 function restRep() {
   if (cache.r && cache.r.v === ver) return cache.r.r;
   const ti = todayIdx(); const skip = new Set(); const slots = fullRep().slots;
-  for (let d = 0; d < 7; d++) for (const s of slots) if (d < ti || (S.tamam && S.tamam[d + s])) skip.add(d + s);
+  for (let d = 0; d < 7; d++) for (const s of slots) if (d < ti || (S.tamam && S.tamam[d + s]) || disariSlot(dayISO(d), s)) skip.add(d + s);
   const remain = Math.max(0, 7 - Math.max(0, ti)) / 7;
   const r = FS.report(S, S.plan, { skip, remainFrac: remain }); cache.r = { v: ver, r }; return r;
 }
@@ -105,7 +105,7 @@ function demoState() {
   const st = staples(t); st.add('ispanak', 300, 1); st.add('yogurt', 600); st.add('yumurta', 330); st.add('sogan', 800); st.add('patates', 900); st.add('limon', 200);
   const s = { v: 1, ornek: true, onboarded: true, profil: p, hane: [p], butce: 1500, butceTipi: 'kasa', marketler: ['bim', 'a101', 'sok', 'migros'], strateji: 'iki',
     tercih: { diyet: 'hepsi', balikYok: false, kirmiziYok: false, alerji: [], sevmem: [], cay: 4, seker: 1, su: 'musluk', pisirmeYagi: 'aycicek', maxDakika: 0 },
-    kiler: st.k, baslangic: t, tamam: {}, su: {}, liste: {}, fiyatlar: {}, fiyatKaynak: [], fisler: [], kilo: [], diyetisyen: null };
+    kiler: st.k, baslangic: t, tamam: {}, su: {}, liste: {}, fiyatlar: {}, fiyatKaynak: [], fisler: [], disari: [], kilo: [], diyetisyen: null };
   s.su[t] = 3;
   // geçmiş 5 haftanın örnek fişleri
   const big = [
@@ -208,8 +208,9 @@ function vBugun() {
     return headerHTML('Merhaba ' + esc(S.profil.ad)) + '<div class="card green"><h2>' + (ti > 6 ? 'Bu haftanın menüsü bitti' : 'Menün ' + shortDate(S.baslangic) + ' günü başlıyor') + '</h2><p class="mute" style="margin-top:6px">Kilerindekileri hesaba katarak yeni haftayı planlayalım.</p><div class="btns"><button class="btn ghost" data-act="newweek">Yeni hafta planla</button></div></div>';
   }
   const day = R.days[ti];
-  const eaten = day.meals.filter((m) => S.tamam[ti + m.slot]);
-  const ek = eaten.reduce((s, m) => s + m.kcal, 0), ep = eaten.reduce((s, m) => s + m.p, 0);
+  const bugunISO = dayISO(ti); const dis = disariGun(bugunISO);
+  const eaten = day.meals.filter((m) => S.tamam[ti + m.slot] && !disariSlot(bugunISO, m.slot));
+  const ek = eaten.reduce((s, m) => s + m.kcal, 0) + dis.reduce((s, x) => s + (+x.kcal || 0), 0), ep = eaten.reduce((s, m) => s + m.p, 0) + dis.reduce((s, x) => s + (+x.p || 0), 0);
   const allIng = []; day.meals.forEach((m) => m.ing.forEach((x) => allIng.push(x)));
   const dayT = day.target || R.target; const left = Math.max(0, dayT - ek);
   let h = headerHTML('Merhaba ' + esc(S.profil.ad), esc(day.long) + ' · menünün ' + (ti + 1) + '. günü') + sampleNote();
@@ -224,7 +225,8 @@ function vBugun() {
   h += todaySporCard();
   h += '<div class="section"><h2>Bugünün öğünleri</h2><button class="link" data-act="tab" data-v="menu">Haftayı gör</button></div><div class="card plain" style="padding:4px 14px">';
   day.meals.forEach((m) => { h += mealRow(ti, m, true); });
-  h += '</div>';
+  dis.filter((x) => !x.slot).forEach((x) => { h += disariRow(x, 'Ekstra'); });
+  h += '</div><div class="btns" style="margin-top:-2px;margin-bottom:14px"><button class="btn line sm" data-act="disekle" data-d="' + ti + '" data-s="">Dışarıda yedim</button></div>';
   // su
   const glasses = Math.ceil(R.hh.primary.t.su / 0.25); const drunk = (S.su && S.su[todayISO()]) || 0;
   h += '<div class="card"><div class="between"><h3>Su</h3><span class="num">' + n1(drunk * 0.25) + ' / ' + n1(R.hh.primary.t.su) + ' L</span></div><div class="water" role="group" aria-label="Su bardakları">';
@@ -233,8 +235,8 @@ function vBugun() {
   // bütçe
   const wk = weekSpend(new Date());
   const pct = wk / S.butce;
-  h += '<div class="card"><div class="between"><h3>Bu haftaki mutfak harcaman</h3><span class="num">' + tl0(wk) + ' / ' + tl0(S.butce) + '</span></div><div class="meter' + (pct > 1 ? ' t' : '') + '" style="margin-top:10px"><i style="width:' + Math.min(100, pct * 100) + '%"></i></div>' +
-    '<p class="small mute" style="margin-top:8px">Menünün kalan günleri için alınacaklar <b class="num" style="color:var(--ink)">' + tl0(restRep().total) + '</b>. Fişlerini okuttukça bu rakam kendini günceller.</p><div class="btns"><button class="btn sm" data-act="tab" data-v="liste">Alışveriş listesi</button><button class="btn sm ghost" data-act="tab" data-v="kiler">Fiş okut</button></div></div>';
+  h += '<div class="card"><div class="between"><h3>Bu haftaki yemek harcaman</h3><span class="num">' + tl0(wk) + ' / ' + tl0(S.butce) + '</span></div><div class="meter' + (pct > 1 ? ' t' : '') + '" style="margin-top:10px"><i style="width:' + Math.min(100, pct * 100) + '%"></i></div>' +
+    (disariHafta(new Date()) ? '<p class="small mute" style="margin-top:8px">Bunun <b class="num" style="color:var(--ink)">' + tl0(disariHafta(new Date())) + '</b> kadarı dışarıda yemek.</p>' : '') + '<p class="small mute" style="margin-top:8px">Menünün kalan günleri için alınacaklar <b class="num" style="color:var(--ink)">' + tl0(restRep().total) + '</b>. Fişlerini okuttukça bu rakam kendini günceller.</p><div class="btns"><button class="btn sm" data-act="tab" data-v="liste">Alışveriş listesi</button><button class="btn sm ghost" data-act="tab" data-v="kiler">Fiş okut</button></div></div>';
   // bozulacaklar
   const soon = Object.entries(S.kiler || {}).filter(([id, x]) => x.skt && daysBetween(todayISO(), x.skt) <= 1 && ING[id] && ING[id].tazelik <= 10);
   if (soon.length) {
@@ -251,7 +253,8 @@ function vBugun() {
 }
 function mealRow(d, m, withCheck) {
   const done = !!S.tamam[d + m.slot];
-  return '<div class="meal"><span class="pl">' + platedMeal(m) + fotoKucuk(m.id) + '</span><button class="open" data-act="meal" data-d="' + d + '" data-s="' + m.slot + '"><div class="slot">' + esc(m.slotAd) + (m.leftover ? ' · dünden kalan' : '') + (m.locked ? ' · kilitli' : '') + '</div><div class="nm">' + esc(m.ad) + '</div><div class="meta"><span>' + n0(m.kcal) + ' kcal</span><span>' + n0(m.p) + ' g protein</span><span>' + tl(m.cost) + '/kişi</span></div></button>' +
+  if (withCheck) { const dx = disariSlot(dayISO(d), m.slot); if (dx) return disariRow(dx, m.slotAd); }
+  return '<div class="meal"><span class="pl">' + platedMeal(m) + '</span><button class="open" data-act="meal" data-d="' + d + '" data-s="' + m.slot + '"><div class="slot">' + esc(m.slotAd) + (m.leftover ? ' · dünden kalan' : '') + (m.locked ? ' · kilitli' : '') + '</div><div class="nm">' + esc(m.ad) + '</div><div class="meta"><span>' + n0(m.kcal) + ' kcal</span><span>' + n0(m.p) + ' g protein</span><span>' + tl(m.cost) + '/kişi</span></div></button>' +
     (withCheck ? '<button class="check" data-act="done" data-d="' + d + '" data-s="' + m.slot + '" aria-pressed="' + done + '" aria-label="' + esc(m.ad) + ' yedim">' + IC.check + '</button>'
       : '<button class="iconbtn" data-act="swap" data-d="' + d + '" data-s="' + m.slot + '" aria-label="Değiştir">' + IC.swap + '</button>') + '</div>';
 }
@@ -347,9 +350,59 @@ function vKiler() {
   return h;
 }
 
+// ---------- dışarıda yemek ----------
+// Değerler bir porsiyon için yaklaşıktır; kullanıcı düzeltebilir.
+const DISARI_HAZIR = [
+  { id: 'tavukdurum', ad: 'Tavuk döner dürüm', k: 550, p: 32 },
+  { id: 'etdurum', ad: 'Et döner dürüm', k: 650, p: 34 },
+  { id: 'lahmacun', ad: 'Lahmacun (2 adet)', k: 560, p: 24 },
+  { id: 'pide', ad: 'Kıymalı pide', k: 780, p: 36 },
+  { id: 'iskender', ad: 'İskender', k: 900, p: 45 },
+  { id: 'kofteekmek', ad: 'Köfte ekmek', k: 620, p: 30 },
+  { id: 'burger', ad: 'Hamburger ve patates', k: 950, p: 32 },
+  { id: 'pizza', ad: 'Pizza (2 dilim)', k: 560, p: 22 },
+  { id: 'tavukpilav', ad: 'Tavuk pilav', k: 650, p: 30 },
+  { id: 'manti', ad: 'Mantı', k: 650, p: 26 },
+  { id: 'esnaf', ad: 'Esnaf lokantası (sulu yemek ve pilav)', k: 650, p: 20 },
+  { id: 'corba', ad: 'Çorba ve ekmek', k: 320, p: 12 },
+  { id: 'tost', ad: 'Kaşarlı tost', k: 380, p: 16 },
+  { id: 'simit', ad: 'Simit', k: 300, p: 9 },
+  { id: 'kumpir', ad: 'Kumpir', k: 850, p: 22 },
+  { id: 'salata', ad: 'Tavuklu salata', k: 420, p: 32 }
+];
+const IC_DISARI = '<svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="25" fill="var(--wheatSoft)"/><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 21h24l-2.5-6.5h-19z"/><path d="M14 21a4 4 0 0 0 8 0a4 4 0 0 0 8 0a4 4 0 0 0 8 0"/><path d="M17 24.5V36h18V24.5"/><path d="M23.5 36v-6.5h5V36"/></g></svg>';
+function dayISO(d) { return iso(FS.addDays(parseISO(S.baslangic), d)); }
+function disariSlot(tarih, slot) { return (S.disari || []).find((x) => x.tarih === tarih && x.slot === slot); }
+function disariGun(tarih) { return (S.disari || []).filter((x) => x.tarih === tarih); }
+function disariAralik(a, b) { return (S.disari || []).reduce((t, x) => { const z = parseISO(x.tarih).getTime(); return z >= a && z < b ? t + (+x.tl || 0) : t; }, 0); }
+function disariHafta(date) { const ws = weekStart(date).getTime(); return disariAralik(ws, ws + 7 * 864e5); }
+function disariRow(x, etiket) {
+  return '<div class="meal dis"><span class="pl">' + IC_DISARI + '</span><button class="open" data-act="disedit" data-v="' + esc(x.id) + '"><div class="slot">' + esc(etiket) + ' · dışarıda</div><div class="nm">' + esc(x.ad) + '</div><div class="meta"><span>' + n0(x.kcal) + ' kcal</span><span>' + n0(x.p) + ' g protein</span>' + (x.tl ? '<span>' + tl0(x.tl) + '</span>' : '') + '</div></button>' +
+    '<button class="iconbtn" data-act="dissil" data-v="' + esc(x.id) + '" aria-label="' + esc(x.ad) + ' kaydını sil">' + IC.x + '</button></div>';
+}
+function sDisari(d, s, id) {
+  const R = fullRep(); const day = R.days[d]; if (!day) return;
+  const x = id ? (S.disari || []).find((e) => e.id === id) : null;
+  const slot = x ? x.slot : (s || '');
+  let h = shead(x ? 'Dışarıda yediğin' : 'Dışarıda yedim', esc(day.long));
+  h += '<div class="small mute" style="margin:2px 0 8px">Hangi öğünün yerine?</div><div class="chips" role="group" aria-label="Öğün" id="dslot">';
+  day.meals.forEach((m) => { h += '<button class="chip" data-act="disslot" data-v="' + m.slot + '" aria-pressed="' + (slot === m.slot) + '">' + esc(m.slotAd) + '</button>'; });
+  h += '<button class="chip" data-act="disslot" data-v="" aria-pressed="' + (slot === '') + '">Ekstra, öğün dışı</button></div>';
+  h += '<div class="small mute" style="margin:16px 0 8px">Ne yedin? Seçince değerler dolar, istersen düzelt.</div><div class="chips">';
+  DISARI_HAZIR.forEach((p) => { h += '<button class="chip" data-act="dishazir" data-v="' + p.id + '" aria-pressed="' + (!!x && x.h === p.id) + '">' + esc(p.ad) + '</button>'; });
+  h += '</div>';
+  h += '<label class="f" style="margin-top:14px"><span>Yemeğin adı</span><input class="in" id="dad" maxlength="60" autocomplete="off" value="' + esc(x ? x.ad : '') + '" placeholder="ör. Tavuk döner dürüm"></label>';
+  h += '<div class="grid2"><label class="f"><span>Kalori (kcal)</span><input class="in" id="dkcal" type="number" inputmode="numeric" min="0" step="10" value="' + (x ? Math.round(x.kcal) : '') + '"></label><label class="f"><span>Protein (g)</span><input class="in" id="dp" type="number" inputmode="numeric" min="0" step="1" value="' + (x ? Math.round(x.p) : '') + '"></label></div>';
+  h += '<label class="f"><span>Ödediğin tutar (₺)</span><input class="in" id="dtl" type="number" inputmode="decimal" min="0" step="0.5" value="' + (x && x.tl ? x.tl : '') + '" placeholder="Boş bırakabilirsin"></label>';
+  h += '<input type="hidden" id="dhazir" value="' + esc(x && x.h ? x.h : '') + '">';
+  h += '<div class="btns"><button class="btn" data-act="dissave" data-d="' + d + '" data-v="' + esc(x ? x.id : '') + '">Kaydet</button>' + (x ? '<button class="btn line" data-act="dissil" data-v="' + esc(x.id) + '">Sil</button>' : '') + '</div>';
+  h += '<p class="tiny mute" style="margin-top:10px">Kalori ve protein yaklaşıktır, bildiğin değer varsa düzelt. Tutar haftalık yemek harcamana eklenir. Yerine yediğin öğünün malzemeleri kilerinde kalır ve alışveriş listesinden düşer.</p>';
+  openSheet(h);
+}
+
 function weekSpend(date) {
   const ws = weekStart(date).getTime(), we = ws + 7 * 864e5;
-  return (S.fisler || []).reduce((s, f) => { const t = parseISO(f.tarih).getTime(); return t >= ws && t < we ? s + foodTotal(f) : s; }, 0);
+  return (S.fisler || []).reduce((s, f) => { const t = parseISO(f.tarih).getTime(); return t >= ws && t < we ? s + foodTotal(f) : s; }, 0) + disariAralik(ws, we);
 }
 function foodTotal(f) { return f.kalemler.reduce((s, k) => s + (k.ingId ? k.tutar : 0), 0); }
 function catOf(id) {
@@ -363,18 +416,28 @@ function vButce() {
   const now = new Date(); const weeks = [];
   for (let i = 4; i >= 0; i--) { const d = new Date(now); d.setDate(d.getDate() - i * 7); const ws = weekStart(d); weeks.push({ ws, v: weekSpend(ws) }); }
   const month = (S.fisler || []).filter((f) => { const d = parseISO(f.tarih); return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear(); });
-  const mTot = month.reduce((s, f) => s + foodTotal(f), 0);
+  const mDisL = (S.disari || []).filter((x) => { const z = parseISO(x.tarih); return z.getMonth() === now.getMonth() && z.getFullYear() === now.getFullYear(); });
+  const mDis = mDisL.reduce((s, x) => s + (+x.tl || 0), 0);
+  const mTot = month.reduce((s, f) => s + foodTotal(f), 0) + mDis;
   const nonFood = month.reduce((s, f) => s + f.kalemler.reduce((a, k) => a + (k.ingId ? 0 : k.tutar), 0), 0);
   const avgW = weeks.slice(0, 4).reduce((s, w) => s + w.v, 0) / 4;
-  let h = headerHTML(FS.MONTHS[now.getMonth()] + ' ayında mutfağa ' + tl0(mTot), 'Önceki 4 haftanın ortalaması haftada ' + tl0(avgW) + ' · bütçen ' + tl0(S.butce)) + sampleNote();
+  let h = headerHTML(FS.MONTHS[now.getMonth()] + ' ayında yemeğe ' + tl0(mTot), 'Önceki 4 haftanın ortalaması haftada ' + tl0(avgW) + ' · bütçen ' + tl0(S.butce)) + sampleNote();
   // haftalık sütunlar
   const mx = Math.max(S.butce * 1.15, ...weeks.map((w) => w.v)) || 1;
-  h += '<div class="card"><div class="between"><h3>Haftalık mutfak harcaması</h3><span class="tiny" style="color:var(--tomato);font-weight:600;white-space:nowrap">– – bütçe ' + tl0(S.butce) + '</span></div><div class="cols" role="img" aria-label="Son 5 haftanın harcaması">';
+  h += '<div class="card"><div class="between"><h3>Haftalık yemek harcaması</h3><span class="tiny" style="color:var(--tomato);font-weight:600;white-space:nowrap">– – bütçe ' + tl0(S.butce) + '</span></div><div class="cols" role="img" aria-label="Son 5 haftanın harcaması">';
   weeks.forEach((w, i) => { const cur = i === weeks.length - 1; h += '<div class="c' + (cur ? ' on' : '') + (w.v > S.butce ? ' over' : '') + '" title="' + esc(shortDate(iso(w.ws))) + ' haftası: ' + tl(w.v) + '"><em>' + (w.v ? tl0(w.v) : '—') + '</em><i style="height:' + (w.v / mx * 100 * 0.78).toFixed(1) + '%"></i><span>' + esc(shortDate(iso(w.ws))) + '</span></div>'; });
   h += '<div class="bl" style="bottom:' + (22 + 142 * S.butce / mx * 0.78).toFixed(1) + 'px"></div></div><p class="tiny mute" style="margin-top:8px">Pazartesi başlayan haftalar. Kırmızı sütun bütçeyi aşan hafta, yeşil bu hafta.</p></div>';
+  // dışarıda yemek
+  if (mDisL.length) {
+    const kc = mDisL.reduce((s, x) => s + (+x.kcal || 0), 0);
+    h += '<div class="card"><div class="between"><h3>Dışarıda yemek</h3><span class="num">' + tl0(mDis) + '</span></div><p class="small mute" style="margin-top:4px">Bu ay ' + mDisL.length + ' kez · toplam yaklaşık ' + n0(kc) + ' kcal</p>';
+    mDisL.slice().sort((a, b) => b.tarih.localeCompare(a.tarih)).slice(0, 6).forEach((x) => { h += '<div class="ing"><i style="background:var(--wheat)"></i><span>' + esc(x.ad) + ' <span class="tiny mute">' + esc(shortDate(x.tarih)) + '</span></span><span>' + (x.tl ? tl0(x.tl) : '—') + '</span></div>'; });
+    h += '</div>';
+  }
   // kategori
   const cat = {}; let ctot = 0;
   month.forEach((f) => f.kalemler.forEach((k) => { if (!k.ingId) return; const c = catOf(k.ingId); cat[c] = (cat[c] || 0) + k.tutar; ctot += k.tutar; }));
+  if (mDis) { cat['Dışarıda yemek'] = mDis; ctot += mDis; }
   const cats = Object.entries(cat).sort((a, b) => b[1] - a[1]);
   if (cats.length) {
     h += '<div class="card"><h3>Para nereye gidiyor?</h3><div class="bars" style="margin-top:8px">';
@@ -445,22 +508,10 @@ function openSheet(html) { $('#sheetBody').dataset.lib = ''; $('#sheetBody').inn
 function closeSheet() { $('#sheet').hidden = true; $('#sheetBody').innerHTML = ''; }
 function shead(title, sub) { return '<div class="shead"><div><h2>' + title + '</h2>' + (sub ? '<div class="small mute" style="margin-top:4px">' + sub + '</div>' : '') + '</div><button class="iconbtn" data-act="close" aria-label="Kapat">' + IC.x + '</button></div>'; }
 
-// küçük yuvarlak foto (tabak çiziminin üstünde; yüklenemezse kendini siler, çizim görünür)
-function fotoKucuk(id) {
-  const F = window.FS_FOTO && FS_FOTO.al(id); if (!F) return '';
-  return '<img class="pf" src="' + FS_FOTO.url(F, 120, 120) + '" alt="" loading="lazy" decoding="async" onerror="this.remove()">';
-}
-// tarif fotoğrafı (Unsplash, internet varsa; yoksa ya da yüklenemezse hiç görünmez)
-function tarifFoto(id, ad) {
-  const F = window.FS_FOTO && FS_FOTO.al(id); if (!F) return '';
-  return '<figure class="rfoto"><img src="' + FS_FOTO.url(F, 720, 405) + '" srcset="' + FS_FOTO.url(F, 480, 270) + ' 480w, ' + FS_FOTO.url(F, 720, 405) + ' 720w, ' + FS_FOTO.url(F, 1080, 608) + ' 1080w" sizes="(max-width: 560px) 100vw, 560px" width="720" height="405" alt="' + esc(ad) + ' fotoğrafı" loading="lazy" decoding="async" onerror="this.closest(\'figure\').remove()">' +
-    '<figcaption>Fotoğraf: <a href="' + FS_FOTO.profil(F) + '" target="_blank" rel="noopener">' + esc(F.ad) + '</a> / <a href="' + FS_FOTO.unsplash + '" target="_blank" rel="noopener">Unsplash</a> · temsilidir</figcaption></figure>';
-}
 function sRecipe(d, s) {
   const R = fullRep(); const day = R.days[d]; const m = day.meals.find((x) => x.slot === s); if (!m) return;
   const r = REC[m.id]; const done = !!S.tamam[d + s]; const locked = !!(S.plan.locks && S.plan.locks[d + s]);
   let h = shead(esc(m.ad), esc(day.long) + ' · ' + esc(m.slotAd) + ' · ' + r.d + ' dk');
-  h += tarifFoto(m.id, m.ad);
   h += '<div class="row top-a"><div style="width:132px;flex:none">' + platedMeal(m) + '</div><div class="grow"><div class="chips" style="gap:6px">' + r.e.map((e) => '<span class="tag' + (e === 'ekonomik' || e === 'mevsim' ? ' g' : '') + '">' + esc(D.TAGS[e] || e) + '</span>').join('') + (m.leftover ? '<span class="tag w">dünden kalan</span>' : '') + '</div>' +
     '<div class="kv" style="margin-top:10px"><span>Enerji</span><span>' + n0(m.kcal) + ' kcal</span><span>Protein</span><span>' + n0(m.p) + ' g</span><span>Karbonhidrat</span><span>' + n0(m.c) + ' g</span><span>Yağ</span><span>' + n0(m.y) + ' g</span><span>Maliyet</span><span>' + tl(m.cost) + '/kişi</span></div></div></div>';
   const H = R.H;
@@ -469,6 +520,7 @@ function sRecipe(d, s) {
   if (S.tercih.pisirmeYagi === 'aycicek' && !FS.OLIVE_ESSENTIAL.has(r.id) && r.m.some(([id]) => id === 'zeytinyagi')) h += '<p class="tiny mute" style="margin-top:6px">Pişirmede ayçiçek yağı seçtin; zeytinyağı yerine kullanıldı.</p>';
   h += '<div class="section"><h3>Yapılışı</h3></div><ol class="stepsl">' + r.a.map((a) => '<li>' + esc(a) + '</li>').join('') + '</ol>';
   h += '<div class="btns"><button class="btn" data-act="done" data-d="' + d + '" data-s="' + s + '">' + (done ? 'Yenmedi olarak işaretle' : 'Pişirdim, yedim') + '</button><button class="btn ghost" data-act="swap" data-d="' + d + '" data-s="' + s + '">Değiştir</button><button class="iconbtn" data-act="lock" data-d="' + d + '" data-s="' + s + '" aria-pressed="' + locked + '" aria-label="Kilitle">' + IC.lock + '</button></div>';
+  if (d <= todayIdx()) h += '<div class="btns" style="margin-top:8px"><button class="btn line block" data-act="disekle" data-d="' + d + '" data-s="' + s + '">Bunun yerine dışarıda yedim</button></div>';
   h += '<p class="tiny mute" style="margin-top:10px">“Pişirdim” dediğinde kullanılan malzemeler kilerinden düşülür. Besin değerleri yaklaşıktır.</p>';
   openSheet(h);
 }
@@ -1130,7 +1182,7 @@ function obState() {
   const kiler = o.temel ? staples(t).k : {};
   const p = { ...o.p, ad: o.p.ad || 'Sen' };
   return { v: 1, onboarded: true, profil: p, hane: [p, ...o.hane], butce: o.butce, butceTipi: o.butceTipi, marketler: o.marketler.length ? o.marketler : ['bim', 'a101'], strateji: o.strateji,
-    tercih: { ...o.t }, kiler, baslangic: t, tamam: {}, su: {}, liste: {}, fiyatlar: {}, fiyatKaynak: [], fisler: [], kilo: [{ t, kg: p.kilo }], diyetisyen: null,
+    tercih: { ...o.t }, kiler, baslangic: t, tamam: {}, su: {}, liste: {}, fiyatlar: {}, fiyatKaynak: [], fisler: [], disari: [], kilo: [{ t, kg: p.kilo }], diyetisyen: null,
     spor: obSpor(o.spor) };
 }
 function finishOB() { olay('kurulum_bitti', { antrenman: !!(OB && OB.spor) }); S = obState(); $('#full').hidden = true; OB = null; save(); genPlan(() => go('bugun')); }
@@ -1152,6 +1204,29 @@ document.addEventListener('click', (e) => {
       if (S.tamam[k]) delete S.tamam[k]; else { S.tamam[k] = true; const used = FS.consume(S, m, R.H); if (used.length) toast(m.ad + ': ' + used.length + ' malzeme kilerden düşüldü'); }
       save(); if (!$('#sheet').hidden) sRecipe(d, s); render(); break;
     }
+    case 'disekle': sDisari(d, s || '', null); break;
+    case 'disedit': { const x = (S.disari || []).find((e) => e.id === v); if (!x) break; const di = daysBetween(S.baslangic, x.tarih); if (di >= 0 && di < 7) sDisari(di, x.slot, v); break; }
+    case 'disslot': { b.parentElement.querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-pressed', String(c === b))); break; }
+    case 'dishazir': {
+      const p = DISARI_HAZIR.find((x) => x.id === v); if (!p) break;
+      b.parentElement.querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-pressed', String(c === b)));
+      $('#dad').value = p.ad; $('#dkcal').value = p.k; $('#dp').value = p.p; $('#dhazir').value = p.id;
+      const f = S.disariFiyat && S.disariFiyat[p.id]; if (f && !$('#dtl').value) $('#dtl').value = f;
+      break;
+    }
+    case 'dissave': {
+      const ad = $('#dad').value.trim(); if (!ad) { toast('Ne yediğini yaz ya da listeden seç'); $('#dad').focus(); break; }
+      const sel = $('#dslot .chip[aria-pressed="true"]'); const slot = sel ? sel.dataset.v : '';
+      const kcal = Math.max(0, Math.round(+$('#dkcal').value || 0)), pr = Math.max(0, Math.round(+$('#dp').value || 0));
+      const tlv = Math.max(0, Math.round((+String($('#dtl').value).replace(',', '.') || 0) * 100) / 100);
+      const hz = $('#dhazir').value; const hp = DISARI_HAZIR.find((x) => x.id === hz); const tarih = dayISO(d);
+      S.disari = (S.disari || []).filter((e) => e.id !== v && !(slot && e.tarih === tarih && e.slot === slot));
+      S.disari.push({ id: v || 'd' + Date.now(), tarih, slot, ad, kcal, p: pr, tl: tlv, h: hp && hp.ad === ad ? hz : '' });
+      if (hp && hp.ad === ad && tlv) { S.disariFiyat = S.disariFiyat || {}; S.disariFiyat[hz] = tlv; }
+      if (slot) delete S.tamam[d + slot];
+      save(); closeSheet(); render(); toast(v ? 'Güncellendi' : 'Dışarıda yediğin eklendi'); olay('disarida_yedi', { hazir: !!(hp && hp.ad === ad), ogun: slot ? 'ogun' : 'ekstra' }); break;
+    }
+    case 'dissil': { S.disari = (S.disari || []).filter((e) => e.id !== v); save(); if (!$('#sheet').hidden) closeSheet(); render(); toast('Kayıt silindi'); break; }
     case 'lock': { S.plan.locks = S.plan.locks || {}; if (S.plan.locks[d + s]) delete S.plan.locks[d + s]; else S.plan.locks[d + s] = true; save(); sRecipe(d, s); render(); break; }
     case 'swap': sSwap(d, s); break;
     case 'altpick': { S.plan.days[d][s] = v; S.plan.locks = S.plan.locks || {}; S.plan.locks[d + s] = true; delete S.tamam[d + s]; save(); closeSheet(); render(); toast(REC[v].ad + ' eklendi ve kilitlendi'); break; }
