@@ -4,9 +4,9 @@
  * - Yazı tipleri ve fiş okuma motoru (jsDelivr) ilk kullanımda önbelleğe alınır.
  * Yeni sürüm yayınlarken yalnızca SURUM'u artır.
  */
-const SURUM = 'fitsepet-1.5.0';
+const SURUM = 'fitsepet-1.6.0';
 const RUNTIME = 'fitsepet-runtime-1';
-const SHELL = ['./', 'index.html', 'app.js', 'engine.js', 'ayar.js', 'data.js', 'ocr.js', 'havuz.js', 'egzersiz.js', 'manifest.webmanifest', 'gizlilik.html',
+const SHELL = ['./', 'index.html', 'app.js', 'engine.js', 'ayar.js', 'izleme.js', 'data.js', 'fotolar.js', 'ocr.js', 'havuz.js', 'egzersiz.js', 'manifest.webmanifest', 'gizlilik.html',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/favicon-64.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
@@ -47,7 +47,7 @@ self.addEventListener('fetch', (e) => {
   }
 
   // Yazı tipleri ve OCR motoru: önbellekte varsa oradan
-  if (/fonts\.(googleapis|gstatic)\.com$/.test(url.hostname) || url.hostname === 'cdn.jsdelivr.net') {
+  if (/fonts\.(googleapis|gstatic)\.com$/.test(url.hostname) || url.hostname === 'cdn.jsdelivr.net' || url.hostname === 'images.unsplash.com') {
     e.respondWith(caches.open(RUNTIME).then((c) => c.match(req).then((hit) => hit || fetch(req).then((res) => { if (res.ok || res.type === 'opaque') c.put(req, res.clone()); return res; }))));
   }
 });

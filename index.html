@@ -94,6 +94,10 @@ h2.skyh{color:var(--sky)}
 .bmleg i.bm-p,.bmleg i.bm-l4{background:var(--green)}.bmleg i.bm-s{background:color-mix(in srgb,var(--green) 40%,var(--bmr))}
 .bmleg i.bm-l1{background:color-mix(in srgb,var(--green) 28%,var(--bmr))}.bmleg i.bm-l2{background:color-mix(in srgb,var(--green) 52%,var(--bmr))}.bmleg i.bm-l3{background:color-mix(in srgb,var(--green) 76%,var(--bmr))}
 .bmcard{margin-top:12px}
+.rfoto{margin:4px 0 14px;border-radius:16px;overflow:hidden;background:var(--bmb)}
+.rfoto img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover}
+.rfoto figcaption{font-size:11.5px;color:var(--mute);padding:6px 10px}
+.rfoto figcaption a{color:inherit}
 .grplbl{font-size:12.5px;font-weight:600;color:var(--mute);margin:12px 0 6px;letter-spacing:.2px}
 .aletbox{margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .aletbox summary{display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:600;min-height:36px}
@@ -138,7 +142,7 @@ ul.cues{margin:14px 0 0;padding-left:18px;font-size:14px;color:var(--mute)}ul.cu
 .card{background:var(--surf);border-radius:var(--r);padding:16px;margin-bottom:12px}
 .card.plain{background:none;border:1px solid var(--line)}
 .card.green{background:var(--green);color:var(--greenInk)}
-.card.green .mute{color:color-mix(in srgb,var(--greenInk) 78%,transparent)}
+.card.green .mute{color:color-mix(in srgb,var(--greenInk) 92%,transparent)}
 .card.wheat{background:var(--wheatSoft)}
 .card.tomato{background:var(--tomatoSoft)}
 .mute{color:var(--mute)}
@@ -157,7 +161,7 @@ ul.cues{margin:14px 0 0;padding-left:18px;font-size:14px;color:var(--mute)}ul.cu
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 18px;border-radius:14px;border:0;background:var(--green);color:var(--greenInk);font-weight:600;font-size:15px}
 .btn.ghost{background:var(--surf2);color:var(--ink)}
 .btn.line{background:none;border:1px solid var(--line);color:var(--ink)}
-.btn.tomato{background:var(--tomato);color:#fff}
+.btn.tomato{background:var(--tomato);color:light-dark(#fff,#2a0d07)}
 .btn.block{width:100%}
 .btn.sm{min-height:36px;padding:0 12px;font-size:14px;border-radius:10px}
 .btn:disabled{opacity:.5;cursor:default}
@@ -174,12 +178,13 @@ ul.cues{margin:14px 0 0;padding-left:18px;font-size:14px;color:var(--mute)}ul.cu
 .daychip[aria-pressed=true] b{color:var(--bg)}
 .daychip.today:not([aria-pressed=true]){border-color:var(--green)}
 .tag{display:inline-flex;align-items:center;gap:4px;border-radius:8px;padding:2px 8px;font-size:12px;font-weight:600;background:var(--surf2);color:var(--ink);white-space:nowrap}
-.tag.g{background:var(--greenSoft);color:var(--green)}
-.tag.t{background:var(--tomatoSoft);color:var(--tomato)}
+.tag.g{background:var(--greenSoft);color:light-dark(#0f6b3c,var(--green))}
+.tag.t{background:var(--tomatoSoft);color:light-dark(#a82c19,var(--tomato))}
 .tag.w{background:var(--wheatSoft);color:light-dark(#8a6213,#e9c46a)}
 .meal{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
 .meal:first-child{border-top:0}
-.meal .pl{width:52px;height:52px;flex:none}
+.meal .pl{width:52px;height:52px;flex:none;position:relative}
+.meal .pl .pf{position:absolute;inset:2px;width:48px;height:48px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px var(--card,#fff)}
 .meal .nm{font-weight:600;font-size:15px;line-height:1.25}
 .meal .meta{font-size:13px;color:var(--mute);margin-top:2px;display:flex;gap:10px;flex-wrap:wrap}
 .meal .slot{font-size:12px;font-weight:600;color:var(--green)}
@@ -204,6 +209,7 @@ ul.cues{margin:14px 0 0;padding-left:18px;font-size:14px;color:var(--mute)}ul.cu
 .section{margin:22px 0 10px;display:flex;justify-content:space-between;align-items:baseline;gap:12px}
 .section h2{font-size:20px}
 .section a,.link{color:var(--green);font-weight:600;font-size:14px;text-decoration:none;background:none;border:0;padding:0}
+button.link{padding:11px 6px;margin:-11px -6px;min-height:44px}
 /* fiş kâğıdı */
 .receipt{background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:16px 14px 20px;position:relative;margin:4px 0 22px;font-family:var(--f-mono);font-size:13px}
 .receipt::after{content:"";position:absolute;left:-1px;right:-1px;bottom:-10px;height:10px;background:linear-gradient(-45deg,transparent 7px,var(--paper) 0) 0 0/14px 10px repeat-x,linear-gradient(45deg,transparent 7px,var(--paper) 0) 0 0/14px 10px repeat-x}
@@ -346,7 +352,9 @@ label.btn{cursor:pointer;position:relative}
  </defs>
 </svg>
 <script src="ayar.js"></script>
+<script src="izleme.js"></script>
 <script src="data.js"></script>
+<script src="fotolar.js"></script>
 <script src="engine.js"></script>
 <script src="ocr.js"></script>
 <script src="havuz.js"></script>

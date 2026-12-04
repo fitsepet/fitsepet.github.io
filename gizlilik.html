@@ -22,9 +22,9 @@ th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertic
 <body>
 <main>
 <h1>FitSepet gizlilik politikası</h1>
-<p class="mute">Yürürlük: 30 Kasım 2026 · Sürüm 1.0</p>
+<p class="mute">Yürürlük: 4 Aralık 2026 · Sürüm 1.1</p>
 
-<p>FitSepet; hedefine ve bütçene göre haftalık menü, alışveriş listesi, market fiyat karşılaştırması, kiler ve harcama takibi yapan bir uygulamadır. Bu sürümde <b>hesap yoktur ve kişisel verilerin bir sunucuya gönderilmez</b>: hepsi yalnızca kendi telefonunda, uygulamanın depolama alanında tutulur.</p>
+<p>FitSepet; hedefine ve bütçene göre haftalık menü, alışveriş listesi, market fiyat karşılaştırması, kiler ve harcama takibi yapan bir uygulamadır. Bu sürümde <b>hesap yoktur ve kişisel verilerin bir sunucuya gönderilmez</b>: hepsi yalnızca kendi telefonunda, uygulamanın depolama alanında tutulur. Uygulamadan dışarı çıkabilen tek bilgiler, aşağıda anlatılan teknik hata raporları ve yalnızca izin verirsen gönderilen anonim kullanım istatistiğidir; bunların hiçbirinde adın, ölçülerin, sağlık bilgilerin, bütçen ya da fişlerin yer almaz.</p>
 
 <h2>Telefonunda tutulan veriler</h2>
 <table>
@@ -34,6 +34,7 @@ th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertic
 <tr><td>Hane üyeleri (ad, yaş, boy, kilo)</td><td>Aynı menüde porsiyonları kişiye göre ayarlamak</td></tr>
 <tr><td>Beslenme tercihleri, alerjiler, sevmediğin ürünler</td><td>Menüden uygun olmayan tarifleri çıkarmak</td></tr>
 <tr><td>Bütçe, seçtiğin marketler, menü, kiler, fiş kalemleri, harcamalar, kilo kayıtları</td><td>Liste, fiyat karşılaştırması ve bütçe takibi</td></tr>
+<tr><td>Antrenman ayarları (yer, günler, seviye, ağrıyan bölge, hedef bölge, salondaki aletler) ve antrenman kayıtları</td><td>Antrenman planını kurmak, zorlayan hareketleri çıkarmak, ilerlemeni göstermek</td></tr>
 </table>
 <p>Kilo, boy ve sağlık beyanları 6698 sayılı KVKK’ya göre özel nitelikli kişisel veridir. Bu veriler cihazından çıkmaz; FitSepet geliştiricisi dahil kimse bunlara erişemez.</p>
 
@@ -41,7 +42,15 @@ th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertic
 <p>Fiş fotoğrafı telefonunda, uygulamanın içindeki metin tanıma (OCR) motoruyla okunur ve okunduktan sonra saklanmaz. Fotoğraf internete gönderilmez. İlk fiş okumada OCR motoru ve Türkçe dil paketi jsDelivr içerik dağıtım ağından bir kez indirilir; bu indirmede fotoğraf ya da kişisel veri gönderilmez.</p>
 
 <h2>İnternet bağlantısı</h2>
-<p>Uygulama dosyaları, yazı tipleri (Google Fonts) ve OCR motoru (jsDelivr) indirilirken bu hizmetler, her web isteğinde olduğu gibi IP adresini ve tarayıcı bilgisini görebilir. FitSepet reklam, analiz ya da takip aracı kullanmaz, çerez koymaz.</p>
+<p>Uygulama dosyaları, yazı tipleri (Google Fonts), OCR motoru (jsDelivr) ve tarif fotoğrafları (Unsplash) indirilirken bu hizmetler, her web isteğinde olduğu gibi IP adresini ve tarayıcı bilgisini görebilir. FitSepet reklam göstermez, reklam takibi yapmaz, çerez koymaz.</p>
+
+<h2>Hata raporu ve kullanım istatistiği</h2>
+<table>
+<tr><th>Ne</th><th>Ne gönderilir</th><th>Kim işler, nerede</th><th>Ne zaman</th></tr>
+<tr><td>Hata raporu</td><td>Uygulama hata verdiğinde teknik ayrıntılar: hata mesajı, hangi dosyanın hangi satırında olduğu, uygulama sürümü, tarayıcı ve işletim sistemi türü. Yazdığın metinler, ekrandaki bilgiler ve IP adresin saklanmaz.</td><td>Sentry (Functional Software, Inc.), Almanya’daki veri merkezi</td><td>Varsayılan olarak açık; Ayarlar › Veri ve gizlilik › Hata raporlarını gönder ile kapatılır.</td></tr>
+<tr><td>Anonim kullanım istatistiği</td><td>Hangi ekranın açıldığı ve “menü oluşturuldu”, “antrenman başladı”, “fiş okundu” gibi eylem adları; uygulama sürümü ve web/Android bilgisi. Kişiye bağlanmayan rastgele bir cihaz kimliği kullanılır, IP adresi anonimleştirilir.</td><td>PostHog Inc., Avrupa Birliği’ndeki veri merkezi</td><td>Yalnızca uygulamada izin verirsen; Ayarlar’dan istediğin zaman kapatılır.</td></tr>
+</table>
+<p>Bu iki hizmete ad, yaş, boy, kilo, sağlık beyanı, ağrıyan bölge, bütçe, kiler, fiş ya da konum bilgisi <b>hiçbir zaman gönderilmez</b>. Amaç yalnızca hataları düzeltmek ve uygulamanın hangi bölümlerinin işe yaradığını görmektir; veriler satılmaz, reklam için kullanılmaz.</p>
 
 <h2>Yedekleme ve silme</h2>
 <ul>

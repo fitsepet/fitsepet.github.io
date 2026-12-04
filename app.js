@@ -3,8 +3,8 @@
 'use strict';
 const FS = window.FS, D = FS.D;
 const KEY = 'fitsepet.v1';
-const SURUM = '1.5';
-const SURUM_TARIH = '1 Aralık 2026';
+const SURUM = '1.6';
+const SURUM_TARIH = '4 Aralık 2026';
 let installEvt = null;
 const standalone = () => { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } };
 let S = null;           // durum
@@ -144,9 +144,11 @@ function demoState() {
 }
 
 // ---------- plan üretimi ----------
+// izinli kullanım istatistiği ve hata raporu (izleme.js yüklenemezse sessizce atlanır)
+function olay(ad, o) { try { if (window.FSIZ) FSIZ.olay(ad, o); } catch (e) { /* */ } }
 function genPlan(done, opts) {
   // Ortak havuz açıksa menüden önce güncel fiyatları al (en fazla 2,5 sn bekle); menü gerçek fiyatlarla kurulsun
-  const sonra = () => { if (done) done(); setTimeout(havuzSync, 400); };
+  const sonra = () => { olay('menu_olustu', { yeniden: !!(S && S.plan) }); if (done) done(); setTimeout(havuzSync, 400); };
   loaderShow(); syncEk();
   const isler = [resmiYukle(true)];
   if (window.FSHAVUZ && FSHAVUZ.acik() && S) { FSHAVUZ.durum(S); isler.push(FSHAVUZ.cek(S).catch(() => false)); }
@@ -186,7 +188,7 @@ function render() {
   v.innerHTML = ({ bugun: vBugun, menu: vMenu, spor: vSpor, liste: vListe, kiler: vKiler, butce: vButce })[tab]();
   afterRender();
 }
-function go(t) { tab = t; try { if (location.hash !== '#' + t) history.replaceState(null, '', '#' + t); } catch (e) { /* çerçeve izin vermezse */ } render(); $('#view').scrollTop = 0; }
+function go(t) { if (t !== tab) olay('ekran', { ad: t }); tab = t; try { if (location.hash !== '#' + t) history.replaceState(null, '', '#' + t); } catch (e) { /* çerçeve izin vermezse */ } render(); $('#view').scrollTop = 0; }
 
 function headerHTML(title, sub) {
   const ini = (S.profil.ad || 'S').trim().charAt(0).toLocaleUpperCase('tr-TR');
@@ -194,6 +196,12 @@ function headerHTML(title, sub) {
 }
 function sampleNote() { return S.ornek ? '<p class="tiny mute" style="margin:-6px 0 12px">Örnek profil: Deniz, 29, 178 cm, 88 kg. Fişler ve kilo kayıtları örnektir.</p>' : ''; }
 
+// kullanım istatistiği için tek seferlik izin sorusu (yalnızca yayındaki uygulamada)
+function izinKart() {
+  if (!window.FSIZ || !FSIZ.canli || FSIZ.soruldu()) return '';
+  return '<div class="card plain izin"><h3>FitSepet’i geliştirmemize yardım eder misin?</h3><p class="small" style="margin-top:6px">Hangi ekranların kullanıldığını ve nerede takılındığını anonim olarak görmek istiyoruz. Adın, kilon, sağlık bilgilerin, bütçen, kilerin ve fişlerin <b>gönderilmez</b>.</p>' +
+    '<div class="btns"><button class="btn sm" data-act="izinver">İzin ver</button><button class="btn line sm" data-act="izinred">Hayır, teşekkürler</button></div><p class="tiny mute" style="margin-top:8px">Fikrini Ayarlar → Veri ve gizlilik bölümünden istediğin zaman değiştirebilirsin.</p></div>';
+}
 function vBugun() {
   const R = fullRep(); const ti = todayIdx(); const T = FS.targets(S.profil);
   if (ti < 0 || ti > 6) {
@@ -212,6 +220,7 @@ function vBugun() {
     '<div class="small">Protein <b class="num">' + n0(ep) + ' / ' + n0(R.ptarget) + '</b> g</div>' +
     '<div class="meter" style="margin-top:6px" title="Protein"><i style="width:' + Math.min(100, ep / R.ptarget * 100) + '%"></i></div></div></div></div>';
   T.uyarilar.forEach((u) => { h += '<div class="warn">' + esc(u) + '</div>'; });
+  h += izinKart();
   h += todaySporCard();
   h += '<div class="section"><h2>Bugünün öğünleri</h2><button class="link" data-act="tab" data-v="menu">Haftayı gör</button></div><div class="card plain" style="padding:4px 14px">';
   day.meals.forEach((m) => { h += mealRow(ti, m, true); });
@@ -242,7 +251,7 @@ function vBugun() {
 }
 function mealRow(d, m, withCheck) {
   const done = !!S.tamam[d + m.slot];
-  return '<div class="meal"><span class="pl">' + platedMeal(m) + '</span><button class="open" data-act="meal" data-d="' + d + '" data-s="' + m.slot + '"><div class="slot">' + esc(m.slotAd) + (m.leftover ? ' · dünden kalan' : '') + (m.locked ? ' · kilitli' : '') + '</div><div class="nm">' + esc(m.ad) + '</div><div class="meta"><span>' + n0(m.kcal) + ' kcal</span><span>' + n0(m.p) + ' g protein</span><span>' + tl(m.cost) + '/kişi</span></div></button>' +
+  return '<div class="meal"><span class="pl">' + platedMeal(m) + fotoKucuk(m.id) + '</span><button class="open" data-act="meal" data-d="' + d + '" data-s="' + m.slot + '"><div class="slot">' + esc(m.slotAd) + (m.leftover ? ' · dünden kalan' : '') + (m.locked ? ' · kilitli' : '') + '</div><div class="nm">' + esc(m.ad) + '</div><div class="meta"><span>' + n0(m.kcal) + ' kcal</span><span>' + n0(m.p) + ' g protein</span><span>' + tl(m.cost) + '/kişi</span></div></button>' +
     (withCheck ? '<button class="check" data-act="done" data-d="' + d + '" data-s="' + m.slot + '" aria-pressed="' + done + '" aria-label="' + esc(m.ad) + ' yedim">' + IC.check + '</button>'
       : '<button class="iconbtn" data-act="swap" data-d="' + d + '" data-s="' + m.slot + '" aria-label="Değiştir">' + IC.swap + '</button>') + '</div>';
 }
@@ -436,10 +445,22 @@ function openSheet(html) { $('#sheetBody').dataset.lib = ''; $('#sheetBody').inn
 function closeSheet() { $('#sheet').hidden = true; $('#sheetBody').innerHTML = ''; }
 function shead(title, sub) { return '<div class="shead"><div><h2>' + title + '</h2>' + (sub ? '<div class="small mute" style="margin-top:4px">' + sub + '</div>' : '') + '</div><button class="iconbtn" data-act="close" aria-label="Kapat">' + IC.x + '</button></div>'; }
 
+// küçük yuvarlak foto (tabak çiziminin üstünde; yüklenemezse kendini siler, çizim görünür)
+function fotoKucuk(id) {
+  const F = window.FS_FOTO && FS_FOTO.al(id); if (!F) return '';
+  return '<img class="pf" src="' + FS_FOTO.url(F, 120, 120) + '" alt="" loading="lazy" decoding="async" onerror="this.remove()">';
+}
+// tarif fotoğrafı (Unsplash, internet varsa; yoksa ya da yüklenemezse hiç görünmez)
+function tarifFoto(id, ad) {
+  const F = window.FS_FOTO && FS_FOTO.al(id); if (!F) return '';
+  return '<figure class="rfoto"><img src="' + FS_FOTO.url(F, 720, 405) + '" srcset="' + FS_FOTO.url(F, 480, 270) + ' 480w, ' + FS_FOTO.url(F, 720, 405) + ' 720w, ' + FS_FOTO.url(F, 1080, 608) + ' 1080w" sizes="(max-width: 560px) 100vw, 560px" width="720" height="405" alt="' + esc(ad) + ' fotoğrafı" loading="lazy" decoding="async" onerror="this.closest(\'figure\').remove()">' +
+    '<figcaption>Fotoğraf: <a href="' + FS_FOTO.profil(F) + '" target="_blank" rel="noopener">' + esc(F.ad) + '</a> / <a href="' + FS_FOTO.unsplash + '" target="_blank" rel="noopener">Unsplash</a> · temsilidir</figcaption></figure>';
+}
 function sRecipe(d, s) {
   const R = fullRep(); const day = R.days[d]; const m = day.meals.find((x) => x.slot === s); if (!m) return;
   const r = REC[m.id]; const done = !!S.tamam[d + s]; const locked = !!(S.plan.locks && S.plan.locks[d + s]);
   let h = shead(esc(m.ad), esc(day.long) + ' · ' + esc(m.slotAd) + ' · ' + r.d + ' dk');
+  h += tarifFoto(m.id, m.ad);
   h += '<div class="row top-a"><div style="width:132px;flex:none">' + platedMeal(m) + '</div><div class="grow"><div class="chips" style="gap:6px">' + r.e.map((e) => '<span class="tag' + (e === 'ekonomik' || e === 'mevsim' ? ' g' : '') + '">' + esc(D.TAGS[e] || e) + '</span>').join('') + (m.leftover ? '<span class="tag w">dünden kalan</span>' : '') + '</div>' +
     '<div class="kv" style="margin-top:10px"><span>Enerji</span><span>' + n0(m.kcal) + ' kcal</span><span>Protein</span><span>' + n0(m.p) + ' g</span><span>Karbonhidrat</span><span>' + n0(m.c) + ' g</span><span>Yağ</span><span>' + n0(m.y) + ' g</span><span>Maliyet</span><span>' + tl(m.cost) + '/kişi</span></div></div></div>';
   const H = R.H;
@@ -513,7 +534,7 @@ async function onReceiptFile(e) {
       const res = await sample(prompt, { images: [blob], modelTier: 'default' });
       const txt = res && res.text ? res.text : '';
       const j = JSON.parse(txt.slice(txt.indexOf('{'), txt.lastIndexOf('}') + 1));
-      j.ai = true; reviewReceipt(j); return;
+      j.ai = true; olay('fis_okundu', { kalem: (j.kalemler || []).length, yz: true }); reviewReceipt(j); return;
     } catch (err) { if (err && err.code === 'rate_limited') { /* telefondaki OCR'a geç */ } }
   }
   if (!window.FSOCR) { $('#sheetBody').innerHTML = shead('Fiş okuyucu yüklenemedi') + '<p>Sayfayı yenileyip tekrar dene.</p>'; return; }
@@ -522,7 +543,7 @@ async function onReceiptFile(e) {
     const text = await FSOCR.recognize(file, (st, pg) => { const tx = $('#ocrTxt'), bar = $('#ocrBar'); if (tx) tx.textContent = (ST[st] || 'Hazırlanıyor') + (st === 'recognizing text' ? ' %' + Math.round(pg * 100) : ''); if (bar) bar.style.width = Math.max(3, Math.round((st === 'recognizing text' ? 0.4 + pg * 0.6 : pg * 0.4) * 100)) + '%'; });
     const j = FSOCR.parseReceipt(text, FS);
     if (!j.kalemler.length) { $('#sheetBody').innerHTML = shead('Fişte ürün satırı bulunamadı') + '<p>Fişi düz bir yüzeye koy, gölge düşmesin, fişin tamamı ve yazılar net görünsün. Uzun fişleri iki parça çekebilirsin.</p><div class="btns"><button class="btn ghost" data-act="rcdemo">Örnek fişle dene</button></div>'; return; }
-    j.ocr = true; reviewReceipt(j);
+    j.ocr = true; olay('fis_okundu', { kalem: j.kalemler.length }); reviewReceipt(j);
   } catch (err) {
     const off = !navigator.onLine || /indirilemedi/.test(String(err && err.message));
     $('#sheetBody').innerHTML = shead('Fiş okunamadı') + '<p>' + (off ? 'İlk fiş okumada okuma motoru ve Türkçe dil paketi indirilir (yaklaşık 15 MB), bunun için internet gerekiyor. Sonra internetsiz de çalışır.' : 'Görsel net değil ya da fiş biçimi tanınmadı. Fişi düz bir yüzeye koyup gölgesiz ve tam kadrajlı tekrar çek.') + '</p><div class="btns"><button class="btn ghost" data-act="rcdemo">Örnek fişle dene</button></div>';
@@ -688,7 +709,12 @@ function sSettings() {
     h += '<div class="btns"><button class="btn line sm" data-act="' + (o.onay === true ? 'havuzkapat' : 'havuzac') + '">' + (o.onay === true ? 'Paylaşımı kapat' : 'Fiyatlarımı paylaş') + '</button><button class="btn line sm" data-act="havuzcek">Fiyatları şimdi güncelle</button></div>';
     if (S.havuz && S.havuz.cihaz) h += '<p class="tiny mute" style="margin-top:6px">Telefon kodun: ' + esc(S.havuz.cihaz.slice(0, 8)) + '. Gönderdiğin fiyatların silinmesini istersen bu kodla bize yaz.</p>';
   }
-  h += '<h3 style="margin-top:22px">Veri ve gizlilik</h3><p class="small mute" style="margin-top:6px">Kilo, boy ve sağlık bilgilerin KVKK’ya göre özel nitelikli kişisel veridir. FitSepet bunları yalnızca bu telefonda saklar; hesap yok. Fiş fotoğrafı da telefonda okunur. Sunucuya giden tek şey, izin verirsen fişlerindeki ürün fiyatlarıdır (adın ve fişin olmadan). Telefon değiştirirken yedeği indirip yeni telefonda geri yükle.</p>';
+  h += '<h3 style="margin-top:22px">Veri ve gizlilik</h3><p class="small mute" style="margin-top:6px">Kilo, boy ve sağlık bilgilerin KVKK’ya göre özel nitelikli kişisel veridir. FitSepet bunları yalnızca bu telefonda saklar; hesap yok. Fiş fotoğrafı da telefonda okunur. Bunlar hiçbir sunucuya gitmez. Dışarı çıkabilen tek şeyler: uygulama hata verirse teknik hata raporu, izin verirsen anonim kullanım istatistiği ve (açtıysan) fişlerindeki ürün fiyatları; hiçbirinde adın, ölçülerin ya da sağlık bilgin yoktur. Telefon değiştirirken yedeği indirip yeni telefonda geri yükle.</p>';
+  if (window.FSIZ && FSIZ.canli) {
+    const iz = FSIZ.izin();
+    h += '<label class="toggle"><span>Hata raporlarını gönder<br><span class="tiny mute">Uygulama hata verirse teknik ayrıntı (hangi ekranda, hangi satırda) bize gelir; kişisel bilgi gelmez.</span></span><input type="checkbox" data-izin="hata"' + (iz.hata ? ' checked' : '') + '></label>';
+    h += '<label class="toggle"><span>Anonim kullanım istatistiği<br><span class="tiny mute">Hangi ekranların kullanıldığı; adın, kilon, sağlık, bütçe ve fiş bilgilerin gönderilmez.</span></span><input type="checkbox" data-izin="istatistik"' + (iz.istatistik ? ' checked' : '') + '></label>';
+  }
   h += '<div class="btns"><button class="btn line sm" data-act="backup">Yedeği indir</button><label class="btn line sm" for="restoreFile">Yedekten geri yükle<input id="restoreFile" class="sr" type="file" accept="application/json,.json"></label><button class="btn line sm" data-act="demo">Örnek profili yükle</button><button class="btn tomato sm" data-act="wipe">Tüm verimi sil</button></div>';
   h += '<p class="tiny mute" style="margin-top:14px">FitSepet · sürüm ' + SURUM + ' (' + SURUM_TARIH + ') · <a href="gizlilik.html" target="_blank" rel="noopener" style="color:var(--green)">Gizlilik politikası</a></p>';
   openSheet(h);
@@ -958,6 +984,7 @@ function plBuild(tarih) {
 }
 function plOpen(tarih) {
   PL = plBuild(tarih); if (!PL) return;
+  olay('antrenman_basladi', { yer: PL.s.yer });
   closeSheet();
   try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then((w) => { if (PL) PL.wl = w; }).catch(() => {}); } catch (e) { /* desteklenmiyor */ }
   plDraw();
@@ -967,6 +994,7 @@ function plClose(kaydet) {
   clearInterval(PL.iv); try { if (PL.wl) PL.wl.release(); } catch (e) { /* */ }
   if (kaydet) {
     const yapilan = PL.done.size; const top = PL.steps.filter((x) => x.tip === 'is').length;
+    olay('antrenman_bitti', { yer: PL.s.yer, tamamlanan_yuzde: Math.round(yapilan / Math.max(1, top) * 10) * 10 });
     const dk = Math.max(1, Math.round((Date.now() - PL.t0) / 60000)); const kcal = Math.round(PL.s.kcal * (yapilan / Math.max(1, top)));
     S.spor.kayit = (S.spor.kayit || []).filter((k) => k.t !== PL.tarih); S.spor.kayit.push({ t: PL.tarih, ad: PL.s.ad, yer: PL.s.yer, dk, kcal, set: yapilan });
     if (S.spor.kayit.length > 200) S.spor.kayit = S.spor.kayit.slice(-200);
@@ -1036,7 +1064,7 @@ function drawOB() {
     h = '<div style="margin:auto 0;text-align:left"><div class="brand"><svg width="40" height="40" viewBox="0 0 64 64" aria-hidden="true"><use href="#logo"/></svg><span>Fit<b>Sepet</b></span></div>' +
       '<div style="width:220px;margin:26px auto 18px">' + plateSVG([{ c: '#e3402b', w: 3 }, { c: '#5f9e43', w: 2.4 }, { c: '#f4c03f', w: 2 }, { c: '#dd7736', w: 1.8 }, { c: '#efc39d', w: 2.2 }, { c: '#c69853', w: 1.6 }], { seed: 4 }) + '</div>' +
       '<h1>Diyetini cüzdanına göre yaz.</h1><p class="mute" style="margin-top:10px">Hedefine göre haftalık menü, gram gram alışveriş listesi, 7 markette fiyat karşılaştırması, fişten kiler ve harcama takibi.</p></div>' +
-      '<div class="onb-foot" style="flex-direction:column"><button class="btn block" data-act="obnext">Kendi planımı kur</button><button class="btn ghost block" data-act="obdemo">Örnek profille gez</button><p class="tiny mute" style="text-align:center;margin-top:6px">18 yaş ve üstü içindir. Tıbbi beslenme tedavisi yerine geçmez.</p></div>';
+      '<div class="onb-foot" style="flex-direction:column"><button class="btn block" data-act="obnext">Kendi planımı kur</button><button class="btn ghost block" data-act="obdemo">Örnek profille gez</button>' + (window.FSIZ && FSIZ.canli ? '<label class="toggle" style="margin-top:6px;font-size:13.5px"><span>Anonim kullanım istatistiği göndererek uygulamanın gelişmesine yardım et<br><span class="tiny mute">Ad, ölçü, sağlık, bütçe ya da fiş bilgisi gönderilmez.</span></span><input type="checkbox" data-izin="istatistik"' + (FSIZ.izin().istatistik ? ' checked' : '') + '></label>' : '') + '<p class="tiny mute" style="text-align:center;margin-top:6px">18 yaş ve üstü içindir. Tıbbi beslenme tedavisi yerine geçmez.</p></div>';
   } else if (o.step === 1) {
     h = bar + '<h1>Seni tanıyalım</h1><p class="mute" style="margin-top:6px">Günlük enerji ihtiyacını bunlardan hesaplıyoruz.</p>' +
       '<label class="f"><span>Adın</span><input class="in" data-ob="ad" value="' + esc(p.ad) + '" autocomplete="given-name"></label><label class="f"><span>Cinsiyet</span>' + seg('cinsiyet', [['k', 'Kadın'], ['e', 'Erkek']], p.cinsiyet) + '</label>' +
@@ -1105,7 +1133,7 @@ function obState() {
     tercih: { ...o.t }, kiler, baslangic: t, tamam: {}, su: {}, liste: {}, fiyatlar: {}, fiyatKaynak: [], fisler: [], kilo: [{ t, kg: p.kilo }], diyetisyen: null,
     spor: obSpor(o.spor) };
 }
-function finishOB() { S = obState(); $('#full').hidden = true; OB = null; save(); genPlan(() => go('bugun')); }
+function finishOB() { olay('kurulum_bitti', { antrenman: !!(OB && OB.spor) }); S = obState(); $('#full').hidden = true; OB = null; save(); genPlan(() => go('bugun')); }
 
 // ---------- olaylar ----------
 document.addEventListener('click', (e) => {
@@ -1115,6 +1143,7 @@ document.addEventListener('click', (e) => {
   const a = b.dataset.act, d = +b.dataset.d, s = b.dataset.s, v = b.dataset.v;
   switch (a) {
     case 'tab': closeSheet(); go(v); break;
+    case 'izinver': case 'izinred': if (window.FSIZ) FSIZ.ayarla('istatistik', a === 'izinver'); if (a === 'izinver') olay('istatistik_izni'); render(); toast(a === 'izinver' ? 'Teşekkürler, yardımın için' : 'Tamam, istatistik gönderilmeyecek'); break;
     case 'close': closeSheet(); break;
     case 'settings': sSettings(); break;
     case 'meal': sRecipe(d, s); break;
@@ -1155,7 +1184,7 @@ document.addEventListener('click', (e) => {
       const R = restRep(); let t = 'FitSepet alışveriş listesi (' + R.chosen.map((m) => MK[m].ad).join(' + ') + ')\n'; let aisle = null;
       R.list.forEach((x) => { if (x.r !== aisle) { aisle = x.r; t += '\n' + D.AISLES.find((y) => y.id === aisle).ad + '\n'; } t += '- ' + x.ad + ': ' + x.pick.parts.map((p) => p.label === 'tartılı' ? FS.gram(p.g) : p.n + ' × ' + p.label).join(' + ') + ' (' + MK[x.pick.m].ad + ', ' + tl(x.pick.cost) + ')\n'; });
       t += '\nToplam: ' + tl(R.total);
-      if (navigator.share) navigator.share({ title: 'Alışveriş listesi', text: t }).catch(() => {}); else navigator.clipboard.writeText(t).then(() => toast('Liste panoya kopyalandı'), () => toast('Paylaşılamadı'));
+      olay('paylasildi', { tur: 'liste' }); if (navigator.share) navigator.share({ title: 'Alışveriş listesi', text: t }).catch(() => {}); else navigator.clipboard.writeText(t).then(() => toast('Liste panoya kopyalandı'), () => toast('Paylaşılamadı'));
       break;
     }
     case 'copylist': {
@@ -1201,12 +1230,12 @@ document.addEventListener('click', (e) => {
     case 'libex': $('#sheetBody').dataset.lib = ''; sEx(v, null, null, true); break;
     case 'spdalet': { const sc = $('#sheet .panel').scrollTop; const a2 = spDraft.salonYok = spDraft.salonYok || []; const i = a2.indexOf(v); if (i >= 0) a2.splice(i, 1); else a2.push(v); ALET_ACIK = true; sSpor(); $('#sheet .panel').scrollTop = sc; break; }
     case 'spalet': spDraft = null; ALET_ACIK = true; sSpor(); setTimeout(() => { const el = $('#aletsec'); if (el) el.scrollIntoView({ block: 'start' }); }, 30); break;
-    case 'aletyok': case 'aletvar': { S.spor = S.spor || FSEX.defaults(); const a2 = S.spor.salonYok = (S.spor.salonYok || []).filter((x) => x !== v); if (a === 'aletyok') a2.push(v); syncEk(); save(); closeSheet(); render(); const A = FSEX.ALET.find((x) => x.id === v); toast(a === 'aletyok' ? A.ad + ' planından çıkarıldı, yerine benzerleri geldi' : A.ad + ' yeniden planda'); break; }
+    case 'aletyok': case 'aletvar': { olay(a === 'aletyok' ? 'alet_yok' : 'alet_var', { alet: v }); S.spor = S.spor || FSEX.defaults(); const a2 = S.spor.salonYok = (S.spor.salonYok || []).filter((x) => x !== v); if (a === 'aletyok') a2.push(v); syncEk(); save(); closeSheet(); render(); const A = FSEX.ALET.find((x) => x.id === v); toast(a === 'aletyok' ? A.ad + ' planından çıkarıldı, yerine benzerleri geldi' : A.ad + ' yeniden planda'); break; }
     case 'spdsakat': { spDraft.sakat = spDraft.sakat || []; const i = spDraft.sakat.indexOf(v); if (i >= 0) spDraft.sakat.splice(i, 1); else spDraft.sakat.push(v); sSpor(); break; }
     case 'spkaydet': { const eskiYer = S.spor && S.spor.yer; S.spor = FSEX.norm(spDraft); S.spor.degis = {}; if (eskiYer !== S.spor.yer) S.spor.yerGun = {}; } syncEk(); spDraft = null; delete S.sporKapat; save(); closeSheet(); sporGun = null; render(); toast('Antrenman planın güncellendi'); break;
     case 'ex': sEx(v, s, b.dataset.d); break;
     case 'exswap': sExSwap(s, b.dataset.d); break;
-    case 'expick': { const t = b.dataset.d; S.spor.degis = S.spor.degis || {}; S.spor.degis[t] = S.spor.degis[t] || {}; if (v) S.spor.degis[t][s] = v; else delete S.spor.degis[t][s]; syncEk(); save(); closeSheet(); render(); toast(v ? FSEX.EXI[v].ad + ' eklendi' : 'Önerilen harekete dönüldü'); break; }
+    case 'expick': { olay('hareket_degisti', { kendi_secimi: !!v }); const t = b.dataset.d; S.spor.degis = S.spor.degis || {}; S.spor.degis[t] = S.spor.degis[t] || {}; if (v) S.spor.degis[t][s] = v; else delete S.spor.degis[t][s]; syncEk(); save(); closeSheet(); render(); toast(v ? FSEX.EXI[v].ad + ' eklendi' : 'Önerilen harekete dönüldü'); break; }
     case 'fxtoggle': { const host = b.parentElement.querySelector('[data-fx]'); FSEX.toggle(host); break; }
     case 'plkapat': if (!PL) break; if (PL.i === 0 || PL.i >= PL.steps.length) plClose(false); else { clearInterval(PL.iv); PL.calisiyor = false; PL.erken = true; PL.i = PL.steps.length; plDraw(); } break;
     case 'plbitir': plClose(true); break;
@@ -1221,7 +1250,7 @@ document.addEventListener('click', (e) => {
     case 'havuzac': { havuzBekleyen = null; sHavuzOnay(); break; }
     case 'havuzkapat': { const hv = FSHAVUZ.durum(S); hv.onay = false; hv.kuyruk = []; save(); toast('Fiyat paylaşımı kapatıldı'); sSettings(); break; }
     case 'havuzcek': { if (navigator.onLine === false) { toast('İnternet yok'); break; } toast('Fiyatlar güncelleniyor…'); FSHAVUZ.gonder(S).then(() => FSHAVUZ.cek(S, true)).then((ok) => { save(); toast(ok ? 'Ortak fiyatlar güncellendi' : 'Şu an güncellenemedi, sonra tekrar dene'); if (!$('#sheet').hidden) sSettings(); render(); }); break; }
-    case 'diyetok': { const t = dietText($('#dnot').value.trim().slice(0, 500)); if (navigator.share) navigator.share({ title: 'FitSepet planım', text: t }).catch(() => {}); else navigator.clipboard.writeText(t).then(() => toast('Plan panoya kopyalandı'), () => toast('Paylaşılamadı')); break; }
+    case 'diyetok': { olay('paylasildi', { tur: 'plan' }); const t = dietText($('#dnot').value.trim().slice(0, 500)); if (navigator.share) navigator.share({ title: 'FitSepet planım', text: t }).catch(() => {}); else navigator.clipboard.writeText(t).then(() => toast('Plan panoya kopyalandı'), () => toast('Paylaşılamadı')); break; }
     case 'diyetkopya': { const t = dietText($('#dnot').value.trim().slice(0, 500)); navigator.clipboard.writeText(t).then(() => toast('Plan panoya kopyalandı'), () => toast('Kopyalanamadı')); break; }
     case 'export': { navigator.clipboard.writeText(JSON.stringify(S, null, 1)).then(() => toast('Verin JSON olarak panoya kopyalandı'), () => toast('Kopyalanamadı')); break; }
     case 'demo': closeSheet(); S = demoState(); save(); genPlan(() => { S.tamam['0K'] = true; save(); go('bugun'); }); break;
@@ -1231,7 +1260,7 @@ document.addEventListener('click', (e) => {
     case 'maddset': { const box = $('#s_hane'); const i = box.children.length + 1; box.insertAdjacentHTML('beforeend', memberRow({ ad: '', yas: 30, cinsiyet: 'k', boy: 165, kilo: 65, hedef: 'koru' }, i)); break; }
     case 'mdel': { const el = b.closest('[data-mem]'); if (el) el.remove(); break; }
     // onboarding
-    case 'obnext': if (OB.step === 3) OB.hane = readMembers($('#ob_hane')); if (OB.step >= OB_STEPS - 1) finishOB(); else { OB.step++; if (OB.step === 6) OB.minB = null; drawOB(); } break;
+    case 'obnext': olay('kurulum_adim', { adim: OB.step + 1 }); if (OB.step === 3) OB.hane = readMembers($('#ob_hane')); if (OB.step >= OB_STEPS - 1) finishOB(); else { OB.step++; if (OB.step === 6) OB.minB = null; drawOB(); } break;
     case 'obsp': { const f = b.dataset.f; OB.spor[f] = ['gun', 'sure', 'seviye'].includes(f) ? +v : v; drawOB(); break; }
     case 'obsphb': { const a2 = OB.spor.hb = OB.spor.hb || []; const i = a2.indexOf(v); if (i >= 0) a2.splice(i, 1); else if (a2.length >= 3) { toast('En fazla 3 bölge seçebilirsin'); break; } else a2.push(v); drawOB(); break; }
     case 'obspsakat': { const a2 = OB.spor.sakat; const i = a2.indexOf(v); if (i >= 0) a2.splice(i, 1); else a2.push(v); drawOB(); break; }
@@ -1256,6 +1285,7 @@ document.addEventListener('change', (e) => {
   if (t.dataset.obt) { OB.t[t.dataset.obt] = t.checked; OB.minB = null; }
   if (t.dataset.obx === 'yag') OB.t.pisirmeYagi = t.checked ? 'aycicek' : 'zeytin';
   if (t.dataset.obx === 'temel') { OB.temel = t.checked; OB.minB = null; }
+  if (t.dataset.izin && window.FSIZ) { FSIZ.ayarla(t.dataset.izin, t.checked); toast(t.checked ? 'Açıldı' : 'Kapatıldı'); }
   if (t.dataset.spx && spDraft) { if (t.dataset.spx === 'aktif') spDraft.aktif = t.checked; else if (t.dataset.spx === 'makine') spDraft.makine = t.checked; else { spDraft.evEkipman = (spDraft.evEkipman || []).filter((x) => x !== t.dataset.spx); if (t.checked) spDraft.evEkipman.push(t.dataset.spx); } }
   if (t.dataset.obs && OB) { OB.spor.dambil = t.checked; }
   if (t.dataset.obn && OB.step === 4) drawOB();
