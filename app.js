@@ -3,7 +3,7 @@
 'use strict';
 const FS = window.FS, D = FS.D;
 const KEY = 'fitsepet.v1';
-const SURUM = '1.7';
+const SURUM = '1.7.1';
 const SURUM_TARIH = '5 Aralık 2026';
 let installEvt = null;
 const standalone = () => { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } };
@@ -370,6 +370,7 @@ const DISARI_HAZIR = [
   { id: 'kumpir', ad: 'Kumpir', k: 850, p: 22 },
   { id: 'salata', ad: 'Tavuklu salata', k: 420, p: 32 }
 ];
+const PORSIYON = { k: { ad: 'Küçük', f: 0.7 }, n: { ad: 'Normal', f: 1 }, b: { ad: 'Büyük', f: 1.4 } };
 const IC_DISARI = '<svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="25" fill="var(--wheatSoft)"/><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 21h24l-2.5-6.5h-19z"/><path d="M14 21a4 4 0 0 0 8 0a4 4 0 0 0 8 0a4 4 0 0 0 8 0"/><path d="M17 24.5V36h18V24.5"/><path d="M23.5 36v-6.5h5V36"/></g></svg>';
 function dayISO(d) { return iso(FS.addDays(parseISO(S.baslangic), d)); }
 function disariSlot(tarih, slot) { return (S.disari || []).find((x) => x.tarih === tarih && x.slot === slot); }
@@ -377,7 +378,7 @@ function disariGun(tarih) { return (S.disari || []).filter((x) => x.tarih === ta
 function disariAralik(a, b) { return (S.disari || []).reduce((t, x) => { const z = parseISO(x.tarih).getTime(); return z >= a && z < b ? t + (+x.tl || 0) : t; }, 0); }
 function disariHafta(date) { const ws = weekStart(date).getTime(); return disariAralik(ws, ws + 7 * 864e5); }
 function disariRow(x, etiket) {
-  return '<div class="meal dis"><span class="pl">' + IC_DISARI + '</span><button class="open" data-act="disedit" data-v="' + esc(x.id) + '"><div class="slot">' + esc(etiket) + ' · dışarıda</div><div class="nm">' + esc(x.ad) + '</div><div class="meta"><span>' + n0(x.kcal) + ' kcal</span><span>' + n0(x.p) + ' g protein</span>' + (x.tl ? '<span>' + tl0(x.tl) + '</span>' : '') + '</div></button>' +
+  return '<div class="meal dis"><span class="pl">' + IC_DISARI + '</span><button class="open" data-act="disedit" data-v="' + esc(x.id) + '"><div class="slot">' + esc(etiket) + ' · dışarıda' + (x.por && x.por !== 'n' && PORSIYON[x.por] ? ' · ' + PORSIYON[x.por].ad.toLocaleLowerCase('tr-TR') + ' porsiyon' : '') + '</div><div class="nm">' + esc(x.ad) + '</div><div class="meta"><span>' + n0(x.kcal) + ' kcal</span><span>' + n0(x.p) + ' g protein</span>' + (x.tl ? '<span>' + tl0(x.tl) + '</span>' : '') + '</div></button>' +
     '<button class="iconbtn" data-act="dissil" data-v="' + esc(x.id) + '" aria-label="' + esc(x.ad) + ' kaydını sil">' + IC.x + '</button></div>';
 }
 function sDisari(d, s, id) {
@@ -391,6 +392,10 @@ function sDisari(d, s, id) {
   h += '<div class="small mute" style="margin:16px 0 8px">Ne yedin? Seçince değerler dolar, istersen düzelt.</div><div class="chips">';
   DISARI_HAZIR.forEach((p) => { h += '<button class="chip" data-act="dishazir" data-v="' + p.id + '" aria-pressed="' + (!!x && x.h === p.id) + '">' + esc(p.ad) + '</button>'; });
   h += '</div>';
+  const por = x && PORSIYON[x.por] ? x.por : 'n';
+  h += '<div class="small mute" style="margin:16px 0 8px">Porsiyon</div><div class="chips" role="group" aria-label="Porsiyon" id="dporg">';
+  Object.keys(PORSIYON).forEach((k) => { h += '<button class="chip" data-act="dispor" data-v="' + k + '" aria-pressed="' + (k === por) + '">' + PORSIYON[k].ad + '</button>'; });
+  h += '</div><input type="hidden" id="dpor" value="' + por + '">';
   h += '<label class="f" style="margin-top:14px"><span>Yemeğin adı</span><input class="in" id="dad" maxlength="60" autocomplete="off" value="' + esc(x ? x.ad : '') + '" placeholder="ör. Tavuk döner dürüm"></label>';
   h += '<div class="grid2"><label class="f"><span>Kalori (kcal)</span><input class="in" id="dkcal" type="number" inputmode="numeric" min="0" step="10" value="' + (x ? Math.round(x.kcal) : '') + '"></label><label class="f"><span>Protein (g)</span><input class="in" id="dp" type="number" inputmode="numeric" min="0" step="1" value="' + (x ? Math.round(x.p) : '') + '"></label></div>';
   h += '<label class="f"><span>Ödediğin tutar (₺)</span><input class="in" id="dtl" type="number" inputmode="decimal" min="0" step="0.5" value="' + (x && x.tl ? x.tl : '') + '" placeholder="Boş bırakabilirsin"></label>';
@@ -1210,8 +1215,17 @@ document.addEventListener('click', (e) => {
     case 'dishazir': {
       const p = DISARI_HAZIR.find((x) => x.id === v); if (!p) break;
       b.parentElement.querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-pressed', String(c === b)));
-      $('#dad').value = p.ad; $('#dkcal').value = p.k; $('#dp').value = p.p; $('#dhazir').value = p.id;
+      const pf = (PORSIYON[$('#dpor').value] || PORSIYON.n).f;
+      $('#dad').value = p.ad; $('#dkcal').value = Math.round(p.k * pf / 5) * 5; $('#dp').value = Math.round(p.p * pf); $('#dhazir').value = p.id;
       const f = S.disariFiyat && S.disariFiyat[p.id]; if (f && !$('#dtl').value) $('#dtl').value = f;
+      break;
+    }
+    case 'dispor': {
+      const eski = (PORSIYON[$('#dpor').value] || PORSIYON.n).f, yeni = (PORSIYON[v] || PORSIYON.n).f;
+      b.parentElement.querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-pressed', String(c === b))); $('#dpor').value = v;
+      const hp = DISARI_HAZIR.find((x) => x.id === $('#dhazir').value);
+      if (hp && hp.ad === $('#dad').value.trim()) { $('#dkcal').value = Math.round(hp.k * yeni / 5) * 5; $('#dp').value = Math.round(hp.p * yeni); }
+      else { const kc = +$('#dkcal').value, pr = +$('#dp').value; if (kc) $('#dkcal').value = Math.round(kc / eski * yeni / 5) * 5; if (pr) $('#dp').value = Math.round(pr / eski * yeni); }
       break;
     }
     case 'dissave': {
@@ -1221,7 +1235,7 @@ document.addEventListener('click', (e) => {
       const tlv = Math.max(0, Math.round((+String($('#dtl').value).replace(',', '.') || 0) * 100) / 100);
       const hz = $('#dhazir').value; const hp = DISARI_HAZIR.find((x) => x.id === hz); const tarih = dayISO(d);
       S.disari = (S.disari || []).filter((e) => e.id !== v && !(slot && e.tarih === tarih && e.slot === slot));
-      S.disari.push({ id: v || 'd' + Date.now(), tarih, slot, ad, kcal, p: pr, tl: tlv, h: hp && hp.ad === ad ? hz : '' });
+      S.disari.push({ id: v || 'd' + Date.now(), tarih, slot, ad, kcal, p: pr, tl: tlv, h: hp && hp.ad === ad ? hz : '', por: PORSIYON[$('#dpor').value] ? $('#dpor').value : 'n' });
       if (hp && hp.ad === ad && tlv) { S.disariFiyat = S.disariFiyat || {}; S.disariFiyat[hz] = tlv; }
       if (slot) delete S.tamam[d + slot];
       save(); closeSheet(); render(); toast(v ? 'Güncellendi' : 'Dışarıda yediğin eklendi'); olay('disarida_yedi', { hazir: !!(hp && hp.ad === ad), ogun: slot ? 'ogun' : 'ekstra' }); break;
@@ -1347,6 +1361,10 @@ document.addEventListener('click', (e) => {
   }
 });
 document.addEventListener('input', (e) => {
+  if (e.target.id === 'dad') { // yemeğin adı hazır seçenekten farklılaşınca seçili çipi kaldır
+    const hp = DISARI_HAZIR.find((x) => x.id === $('#dhazir').value);
+    if (hp && hp.ad !== e.target.value.trim()) { $('#dhazir').value = ''; document.querySelectorAll('[data-act=dishazir][aria-pressed=true]').forEach((c) => c.setAttribute('aria-pressed', 'false')); }
+  }
   const t = e.target;
   if (t.dataset.ob) { const f = t.dataset.ob; OB.p[f] = f === 'ad' ? t.value : +t.value; if (f !== 'ad') { clearTimeout(drawOB._t); drawOB._t = setTimeout(() => { const pos = t.dataset.ob; drawOB(); const el = document.querySelector('[data-ob="' + pos + '"]'); if (el) { el.focus(); const L = el.value.length; try { el.setSelectionRange(L, L); } catch (x) { /* sayı alanı */ } } }, 700); } }
   if (t.dataset.obn) { OB.t[t.dataset.obn] = Math.max(0, +t.value || 0); }
