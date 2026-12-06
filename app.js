@@ -3,7 +3,7 @@
 'use strict';
 const FS = window.FS, D = FS.D;
 const KEY = 'fitsepet.v1';
-const SURUM = '1.8';
+const SURUM = '1.8.1';
 const SURUM_TARIH = '7 Aralık 2026';
 let installEvt = null;
 const standalone = () => { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } };
@@ -163,7 +163,11 @@ function loaderShow() {
 function genPlanRun(done, opts) {
   if (!(opts && opts.sessiz) && ($('#loader').hidden || !$('#ldBar'))) loaderShow();
   const L = $('#loader');
-  const base = opts && opts.keepLocks && S.plan ? S.plan : null;
+  let base = opts && opts.keepLocks && S.plan ? S.plan : null; let geciciKilit = null;
+  if (base && opts.gecmisiKoru) {
+    const ti = Math.max(0, todayIdx()); base = JSON.parse(JSON.stringify(S.plan)); base.locks = base.locks || {}; geciciKilit = [];
+    for (let d = 0; d < 7; d++) for (const s of Object.keys(base.days[d])) if ((d < ti || S.tamam[d + s]) && !base.locks[d + s]) { base.locks[d + s] = true; geciciKilit.push(d + s); }
+  }
   const it = FS.optimizeIter(S, { seed: (Date.now() & 0xffff) + 1, base, iter: 9000 });
   let last = null; const t0 = performance.now();
   const step = () => {
@@ -174,7 +178,7 @@ function genPlanRun(done, opts) {
     const tx = $('#ldTxt'); if (tx) tx.textContent = n0(pg * 9000) + ' olası menü denendi';
     if (last && last.done) {
       const keep = performance.now() - t0 < 700 ? 700 - (performance.now() - t0) : 0;
-      setTimeout(() => { S.plan = last.plan; S.plan.created = new Date().toISOString(); save(); L.hidden = true; done && done(); }, keep);
+      setTimeout(() => { S.plan = last.plan; if (geciciKilit && S.plan.locks) geciciKilit.forEach((k) => { delete S.plan.locks[k]; }); S.plan.created = new Date().toISOString(); save(); L.hidden = true; done && done(); }, keep);
     } else setTimeout(step, 0);
   };
   setTimeout(step, 30);
@@ -265,6 +269,8 @@ function vMenu() {
   const perDay = R.effective / 7 / R.H;
   let h = headerHTML('Haftalık menü', shortDate(S.baslangic) + ' – ' + shortDate(iso(FS.addDays(parseISO(S.baslangic), 6))) + (R.H > 1.05 ? ' · ' + S.hane.length + ' kişilik hane' : ''));
   const over = R.total > S.butce;
+  const ekm = S.tercih.ekipman || {};
+  if (ekm.firin === false) h += '<div class="card plain" style="padding:12px 14px"><div class="between"><span class="small">' + (ekm.airfryer ? 'Fırın yok, airfryer var: ' + ([...FS.FIRIN_GEREK].filter((x) => !FS.AIRFRYER_OLUR.has(x)).length) : 'Fırın yok: ' + FS.FIRIN_GEREK.size) + ' fırın tarifi menüne gelmiyor.</span><button class="link" data-act="mutfak">Fırın aldım</button></div></div>';
   h += '<div class="card green"><div class="between"><div><div class="mute small">Kasada ödeyeceğin</div><div class="big">' + tl0(R.total) + '</div></div><div style="text-align:right"><div class="mute small">Bütçe</div><div class="num" style="font-size:20px">' + tl0(S.butce) + '</div></div></div>' +
     '<p class="small mute" style="margin-top:8px">' + R.chosen.map((m) => esc(MK[m].ad)).join(' + ') + ' · kişi başı günde ' + tl(perDay) + ' · tahmini israf ' + tl0(R.waste) + '</p>' +
     '<div class="stats"><div class="stat"><b>' + n0(R.avgKcal) + '</b><span>kcal/gün</span></div><div class="stat"><b>' + n0(R.avgP) + ' g</b><span>protein/gün</span></div><div class="stat"><b>' + n0(R.avgVeg) + ' g</b><span>sebze, meyve</span></div></div><p class="tiny mute" style="margin-top:8px">Hedef ' + n0(R.target) + ' kcal ve ' + n0(R.ptarget) + ' g protein; günlük ortalamalar.</p></div>';
@@ -342,6 +348,7 @@ function vKiler() {
     h += '</div>';
   }
   // fişler
+  h += mutfakKart();
   const rc = (S.fisler || []).slice().sort((a, b) => b.tarih.localeCompare(a.tarih));
   h += '<div class="section"><h2>Son fişler</h2></div>';
   if (!rc.length) h += '<div class="empty">Henüz fiş yok.</div>';
@@ -1304,6 +1311,28 @@ function haftanHazirlaniyor(st, sure) {
     satir(3, 'Öğünler', (7 * sl.length) + ' öğün') + satir(4, 'Mutfak', esc(mut)) + satir(5, 'Bütçe', tl0(st.butce)) + '</div><div class="meter" style="margin-top:16px"><i id="hzBar" style="width:2%"></i></div></div>';
   F.hidden = false; const bar = $('#hzBar'); if (bar) setTimeout(() => { bar.style.transition = 'width ' + (sure / 1000) + 's linear'; bar.style.width = '100%'; }, 30);
 }
+// ---------- mutfak aletleri (sonradan ekleme / çıkarma) ----------
+const EKIPMAN_AD = { firin: 'Fırın', airfryer: 'Airfryer', blender: 'Blender', duduklu: 'Düdüklü tencere' };
+const ekipmanOf = (t) => Object.assign({ firin: true, airfryer: false, blender: true, duduklu: true }, (t && t.ekipman) || {});
+function mutfakKart() {
+  const e = ekipmanOf(S.tercih); const var_ = Object.keys(EKIPMAN_AD).filter((k) => e[k]), yok = Object.keys(EKIPMAN_AD).filter((k) => !e[k]);
+  return '<div class="section"><h2>Mutfak aletlerin</h2><span><button class="link" data-act="mutfak">Değiştir</button></span></div><div class="card plain" style="padding:12px 14px"><p class="small">Ocak' + var_.map((k) => ', ' + EKIPMAN_AD[k]).join('') + '</p>' +
+    (yok.length ? '<p class="tiny mute" style="margin-top:4px">Yok: ' + yok.map((k) => EKIPMAN_AD[k]).join(', ') + '. Yeni aldıysan ekle, o tarifler de menüne gelsin.</p>' : '') + '</div>';
+}
+function sMutfak() {
+  SD = { ekipman: ekipmanOf(S.tercih) };
+  openSheet(shead('Mutfak aletlerin', 'Ocak ve tencere, tava her mutfakta var sayılır') + mutfakHTML(SD, 'st') + '<div class="btns"><button class="btn block" data-act="mutfakkaydet">Kaydet</button></div>');
+}
+// Bugünden itibaren, yenmemiş ve test'e uyan öğünleri en uygun alternatifle değiştirir; değişen öğün sayısını döndürür
+function plandanCikar(test) {
+  const ti = Math.max(0, todayIdx()); let n = 0, ilk = null;
+  for (let dd = ti; dd < 7; dd++) for (const ss of Object.keys(S.plan.days[dd])) {
+    const ri = S.plan.days[dd][ss]; if (!ri || !test(ri) || S.tamam[dd + ss]) continue;
+    let alts = []; try { alts = FS.alternatives(S, S.plan, dd, ss, 1); } catch (er) { alts = []; } if (!alts.length) continue;
+    S.plan.days[dd][ss] = alts[0].id; if (S.plan.locks) delete S.plan.locks[dd + ss]; ilk = ilk || alts[0].id; n++;
+  }
+  return { n, ilk };
+}
 function finishOB() {
   olay('kurulum_bitti', { antrenman: !!(OB && OB.spor) }); S = obState(); OB = null; save();
   const t0 = Date.now(); haftanHazirlaniyor(S, 1900);
@@ -1327,6 +1356,23 @@ document.addEventListener('click', (e) => {
       if (S.tamam[k]) delete S.tamam[k]; else { S.tamam[k] = true; const used = FS.consume(S, m, R.H); if (used.length) toast(m.ad + ': ' + used.length + ' malzeme kilerden düşüldü'); }
       save(); if (!$('#sheet').hidden) sRecipe(d, s); render(); break;
     }
+    case 'mutfak': sMutfak(); break;
+    case 'mutfakkaydet': {
+      const once = ekipmanOf(S.tercih), sonra = Object.assign({}, once, SD.ekipman);
+      const eklenen = Object.keys(EKIPMAN_AD).filter((k) => !once[k] && sonra[k]), cikan = Object.keys(EKIPMAN_AD).filter((k) => once[k] && !sonra[k]);
+      if (!eklenen.length && !cikan.length) { closeSheet(); break; }
+      const yeniTarif = D.RECIPES.filter((r) => FS.eligible(r, Object.assign({}, S.tercih, { ekipman: sonra })) && !FS.eligible(r, S.tercih)).length;
+      S.tercih.ekipman = sonra; olay('mutfak_degisti', { eklenen: eklenen.length, cikan: cikan.length });
+      const deg = plandanCikar((ri) => !FS.ekipmanUygun(REC[ri], S.tercih));
+      save(); render();
+      let h = shead('Mutfak güncellendi');
+      if (eklenen.length) h += '<p><b>' + eklenen.map((k) => EKIPMAN_AD[k]).join(', ') + '</b> eklendi.' + (yeniTarif ? ' Artık ' + yeniTarif + ' tarif daha menüne gelebilir.' : '') + '</p>';
+      if (cikan.length) h += '<p style="margin-top:8px"><b>' + cikan.map((k) => EKIPMAN_AD[k]).join(', ') + '</b> çıkarıldı.' + (deg.n ? ' Bu aleti isteyen ' + deg.n + ' öğün, kalan günlerde en uygun yemekle değiştirildi.' : ' Kalan günlerde onu isteyen yemek yoktu.') + '</p>';
+      if (yeniTarif) h += '<p class="small mute" style="margin-top:10px">Şu anki menün geçerli. Yeni tariflerin de gelmesi için kalan günleri yeniden düzenleyebilirsin; yediğin ve kilitlediğin öğünler değişmez.</p><div class="btns"><button class="btn" data-act="regenkalan">Kalan günleri yenile</button><button class="btn ghost" data-act="close">Şimdilik kalsın</button></div>';
+      else h += '<div class="btns"><button class="btn" data-act="close">Tamam</button></div>';
+      openSheet(h); break;
+    }
+    case 'regenkalan': closeSheet(); genPlan(() => { render(); toast('Kalan günler yeni tariflerle düzenlendi'); }, { keepLocks: true, gecmisiKoru: true }); break;
     case 'obkart': kartOy(+v); break;
     case 'obkartsifir': OB.t.stil = {}; OB.kart = 0; drawOB(); break;
     case 'obkartgeri': { const K = stilKartlari(OB.t); OB.kart = Math.max(0, (OB.kart || K.length) - 1); if (K[OB.kart]) delete OB.t.stil[K[OB.kart].id]; drawOB(); break; }
@@ -1339,12 +1385,7 @@ document.addEventListener('click', (e) => {
     case 'istemem': {
       const ri = S.plan.days[d][s]; const r = REC[ri]; if (!r) break;
       S.tercih.istemem = S.tercih.istemem || []; if (!S.tercih.istemem.includes(ri)) S.tercih.istemem.push(ri);
-      const ti = Math.max(0, todayIdx()); let yeni = null, n = 0;
-      for (let dd = ti; dd < 7; dd++) for (const ss of Object.keys(S.plan.days[dd])) {
-        if (S.plan.days[dd][ss] !== ri || S.tamam[dd + ss]) continue;
-        let alts = []; try { alts = FS.alternatives(S, S.plan, dd, ss, 1); } catch (er) { alts = []; } if (!alts.length) continue;
-        S.plan.days[dd][ss] = alts[0].id; if (S.plan.locks) delete S.plan.locks[dd + ss]; yeni = yeni || alts[0].id; n++;
-      }
+      const { n, ilk: yeni } = plandanCikar((x) => x === ri);
       save(); closeSheet(); render(); olay('tarif_gizlendi');
       toast(r.ad + ' bir daha önerilmeyecek' + (yeni ? '; yerine ' + REC[yeni].ad + ' geldi' + (n > 1 ? ' (' + n + ' öğün)' : '') : '')); break;
     }
