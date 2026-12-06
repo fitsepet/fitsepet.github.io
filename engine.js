@@ -236,15 +236,44 @@
     return 'sebze';
   }
   D.RECIPES.forEach((r) => { r._f = recipeFlags(r); r._cat = recipeCat(r); });
+  // ---------- öğün, mutfak ve tarz tercihleri ----------
+  // Öğle "soğuk": yanında götürülebilen, soğuk ya da oda sıcaklığında yenen yemekler
+  const SOGUK_OGLE = new Set(['tonsalata', 'mercimekkoftesi', 'tavukdurum', 'kinoaton', 'zeytinyaglipirasa', 'zeytinyaglibezelye', 'zeytinyaglikereviz', 'mucver', 'pestomakarna', 'izgarakofte', 'izgaratavuk', 'firinsomon']);
+  const ARA_TATLI = new Set(['suzmekase', 'elmaceviz', 'yogurtmuz', 'kefirmandalina', 'suzmebal', 'fistikelma', 'portakalbadem', 'smoothie', 'lorarmut', 'kivifindik']);
+  // Fırın şart olan tarifler; bir kısmı airfryer'da da olur. Tarifte "ızgarada ya da fırında" gibi seçenek varsa listede yok.
+  const FIRIN_GEREK = new Set(['firintavuk', 'firinkofte', 'firinhamsi', 'mucver', 'firinkarnabahar', 'tavukguvec', 'firinsomon', 'firincipura', 'karidesguvec', 'kuzuguvec', 'bonfileizgara', 'islimkebabi', 'karniyarik', 'evburger', 'firinkanat']);
+  const AIRFRYER_OLUR = new Set(['firintavuk', 'firinkofte', 'firinhamsi', 'mucver', 'firinkarnabahar', 'firinsomon', 'firincipura', 'bonfileizgara', 'evburger', 'firinkanat']);
+  const BLENDER_GEREK = new Set(['smoothie']);
+  const DUDUKLU_EK = { nohutyemegi: 45 }; // düdüklü yoksa eklenen dakika
+  const anaYemek = (r) => r.s.includes('O') || r.s.includes('A');
+  const STIL = [
+    { id: 'ev', ad: 'Ev yemeği', ac: 'Kuru fasulye, türlü, kapuska gibi tencere yemekleri', ornek: 'kurufasulye', has: (r) => anaYemek(r) && r.e.includes('tencere') },
+    { id: 'hizli', ad: 'Hızlı ve kolay', ac: 'Yarım saatten kısa sürenler: sote, makarna, dürüm', ornek: 'tavuksote', has: (r) => anaYemek(r) && r.d <= 25 },
+    { id: 'toplu', ad: 'Toplu pişirmeye uygun', ac: 'Akşam pişir, ertesi gün öğlen de ye', ornek: 'etlinohut', has: (r) => anaYemek(r) && (r.e.includes('tencere') || ['korilitavuk', 'bolonez', 'mercimekkoftesi', 'firinkofte', 'tavuklupilav'].includes(r.id)) },
+    { id: 'izgara', ad: 'Izgara ve fırın', ac: 'Tavuk, köfte, balık; fırında ya da ızgarada', ornek: 'izgaratavuk', has: (r) => anaYemek(r) && /^(izgara|firin)|izgara$|^tavuksis$|^kuzupirzola$/.test(r.id) },
+    { id: 'zeytinyagli', ad: 'Zeytinyağlı ve sebze', ac: 'Pırasa, bezelye, kereviz, türlü, mücver', ornek: 'zeytinyaglipirasa', has: (r) => anaYemek(r) && (/^zeytinyagli/.test(r.id) || ['turlu', 'mucver', 'firinkarnabahar', 'kapuska'].includes(r.id)) },
+    { id: 'bakliyat', ad: 'Bakliyat', ac: 'Nohut, kuru fasulye, mercimek', ornek: 'nohutyemegi', has: (r) => anaYemek(r) && r._cat === 'bakliyat' },
+    { id: 'dunya', ad: 'Dünya mutfağı', ac: 'Makarna, köri, burger, dürüm, kinoa', ornek: 'pestomakarna', has: (r) => ['pestomakarna', 'napolitenmakarna', 'bolonez', 'korilitavuk', 'evburger', 'tavukdurum', 'kinoaton', 'tonmakarna'].includes(r.id) },
+    { id: 'deniz', ad: 'Balık ve deniz ürünleri', ac: 'Somon, levrek, çipura, hamsi, karides', ornek: 'firinsomon', has: (r) => anaYemek(r) && r._cat === 'balik' }
+  ];
+  function sureOf(r, prefs) { const e = prefs && prefs.ekipman; return r.d + (e && e.duduklu === false && DUDUKLU_EK[r.id] ? DUDUKLU_EK[r.id] : 0); }
+  function ekipmanUygun(r, prefs) {
+    const e = (prefs && prefs.ekipman) || {};
+    if (e.firin === false && FIRIN_GEREK.has(r.id) && !(e.airfryer && AIRFRYER_OLUR.has(r.id))) return false;
+    if (e.blender === false && BLENDER_GEREK.has(r.id)) return false;
+    return true;
+  }
   function eligible(r, prefs) {
     const f = r._f; const p = prefs || {};
+    if (p.istemem && p.istemem.includes(r.id)) return false;
+    if (!ekipmanUygun(r, p)) return false;
     if (p.diyet === 'vegan' && !f.vegan) return false;
     if (p.diyet === 'vejetaryen' && !f.vejetaryen) return false;
     if (p.balikYok && f.fish) return false;
     if (p.kirmiziYok && f.red) return false;
     if (p.alerji && p.alerji.some((a) => f.alerjen.includes(a))) return false;
     if (p.sevmem && r.m.some(([id]) => p.sevmem.includes(id))) return false;
-    if (p.maxDakika && r.d > p.maxDakika && !(r.s.includes('Y') || r.s.includes('S'))) return false;
+    if (p.maxDakika && sureOf(r, p) > p.maxDakika && !(r.s.includes('Y') || r.s.includes('S'))) return false;
     return true;
   }
   // yağ ikamesi uygulanmış malzeme listesi
@@ -270,10 +299,28 @@
   }
 
   // ---------- planlayıcı ----------
-  function slotsFor(kcal) { const s = ['K', 'O', 'A', 'Y', 'S']; if (kcal >= 2300) s.push('S2'); return s; }
+  // Akşam her zaman var; kahvaltı ve öğleden en az biri açık kalır (arayüz bunu zorlar).
+  function slotsFor(kcal, prefs) {
+    const o = (prefs && prefs.ogunler) || {}; const s = [];
+    if (o.K !== false || o.O === false) s.push('K');
+    if (o.O !== false) s.push('O');
+    s.push('A');
+    if (o.Y !== false) s.push('Y');
+    if (o.S !== false) s.push('S');
+    if (o.S2 === true || (o.S2 == null && o.S !== false && kcal >= 2300)) s.push('S2');
+    return s;
+  }
   function candidates(slot, prefs) {
-    const key = slot === 'S2' ? 'S' : slot;
-    return D.RECIPES.filter((r) => r.s.includes(key) && eligible(r, prefs));
+    const key = slot === 'S2' ? 'S' : slot; const p = prefs || {};
+    let list = D.RECIPES.filter((r) => r.s.includes(key) && eligible(r, prefs));
+    if (key === 'O' && p.ogleTip === 'soguk') { const c = list.filter((r) => SOGUK_OGLE.has(r.id)); if (c.length >= 4) list = c; }
+    if (key === 'S' && (p.araTip === 'tatli' || p.araTip === 'tuzlu')) { const c = list.filter((r) => ARA_TATLI.has(r.id) === (p.araTip === 'tatli')); if (c.length >= 3) list = c; }
+    return list;
+  }
+  function stilAgirlik(prefs) {
+    const st = (prefs && prefs.stil) || {}; const w = {};
+    for (const x of STIL) { const v = +st[x.id] || 0; if (!v) continue; for (const r of D.RECIPES) if (x.has(r)) w[r.id] = (w[r.id] || 0) + (v > 0 ? -14 : 40); }
+    return w;
   }
 
   // Harcama iştahı (0–1): bütçe, dengeli bir haftanın rahat maliyetinin (kişi başı ~1.300 TL) ne kadar üstünde?
@@ -289,7 +336,7 @@
     const prefs = state.tercih || {};
     const markets = (state.marketler && state.marketler.length) ? state.marketler : D.MARKETS.map((m) => m.id);
     const target = hh.primary.t.kcal, ptarget = hh.primary.t.protein;
-    const slots = slotsFor(target);
+    const slots = slotsFor(target, prefs);
     const cand = {}; slots.forEach((s) => { cand[s] = candidates(s, prefs); }); const candAll = { ...cand };
     const ov = priceOverrides(state);
     // tarif başına vektör (gram), besin
@@ -320,7 +367,7 @@
     if (prefs.su === 'pet' || prefs.su === 'damacana') extras[ING.su._i] += hh.water * 1000 * days * 0.8; // suyun ~%20'si yemek ve diğer içeceklerden
     const pantry = new Float64Array(NI); if (state.kiler) for (const id in state.kiler) if (ING[id]) pantry[ING[id]._i] = Math.max(0, state.kiler[id].g || 0);
     const mode = state.profil.mod || 'dengeli';
-    return { state, hh, prefs, markets, target, ptarget, slots, cand, candAll, recVec, recNut, pp, up, extras, pantry, mode,
+    return { state, hh, prefs, markets, target, ptarget, slots, cand, candAll, recVec, recNut, pp, up, extras, pantry, mode, stilW: stilAgirlik(prefs), topluSever: !!(prefs.stil && prefs.stil.toplu > 0),
       teaSugarKcal: sugarG * 3.87, ek: Array.isArray(state.antrenmanEk) ? state.antrenmanEk.map((x) => Math.max(0, Math.min(800, +x || 0))) : null, istah: istahOf(state, hh), budget: state.butce || 1200, strategy: state.strateji || 'iki', butceTipi: state.butceTipi || 'kasa' };
   }
 
@@ -393,7 +440,7 @@
       const day = plan.days[d]; const f = dayFactor(ctx, day, d); const tgt = dayTarget(ctx, d);
       let k = ctx.teaSugarKcal, p = 0, veg = 0;
       for (const s of ctx.slots) {
-        const r = day[s]; if (!r) continue; const n = ctx.recNut[r]; k += n.k * f; p += n.p * f; veg += n.veg * f; keyif += (REC[r].l || 1) - 1;
+        const r = day[s]; if (!r) continue; const n = ctx.recNut[r]; k += n.k * f; p += n.p * f; veg += n.veg * f; keyif += (REC[r].l || 1) - 1; if (ctx.stilW && ctx.stilW[r]) pen += ctx.stilW[r] * HS;
         if (!(ctx.skip && ctx.skip.has(d + s))) { const v = ctx.recVec[r]; const mul = f * ctx.hh.H; for (let i = 0; i < NI; i++) if (v[i]) tot[i] += v[i] * mul; }
         const leftover = s === 'O' && d > 0 && plan.days[d - 1].A === r;
         const key = (s === 'S2' ? 'S' : (s === 'O' || s === 'A') ? 'M' : s) + ':' + r; use[key] = (use[key] || 0) + (leftover ? 0.5 : 1);
@@ -411,10 +458,16 @@
       const lim = s === 'K' ? 2 : s === 'M' ? 2 : 3;
       if (n > lim) pen += (n - lim) * (s === 'K' ? 35 : s === 'Y' || s === 'S' ? 32 : 55) * vw * HS;
     }
+    // soğuk öğle: sıcak yemek gelmesin, aynı öğle yemeği haftada ikiden fazla olmasın (aday havuzu küçük)
+    if (ctx.prefs.ogleTip === 'soguk') {
+      const so = {};
+      for (let d = 0; d < 7; d++) { const o = plan.days[d].O; if (!o) continue; if (!SOGUK_OGLE.has(o)) pen += 80 * HS; so[o] = (so[o] || 0) + 1; }
+      for (const o in so) if (so[o] > 2) pen += (so[o] - 2) * 70 * HS;
+    }
     // aynı ana yemek peş peşe akşam (tencere devri hariç)
     for (let d = 1; d < 7; d++) {
       if (plan.days[d].A === plan.days[d - 1].A) pen += 60 * vw * HS;
-      if (plan.days[d].O === plan.days[d - 1].A) pen -= (ctx.mode === 'butce' ? 14 : 6) * HS; // akşamdan kalan öğlene: tencere yemeği
+      if (plan.days[d].O && plan.days[d].O === plan.days[d - 1].A) pen -= (ctx.mode === 'butce' ? 14 : 6) * (ctx.topluSever ? 2.5 : 1) * HS; // akşamdan kalan öğlene: tencere yemeği
     }
     for (let d = 0; d < 7; d++) {
       const o = plan.days[d].O, a = plan.days[d].A; if (!o || !a) continue;
@@ -474,7 +527,7 @@
       } else if (mv < 0.64) { const list = ctx.cand[s]; if (!list.length) continue; cur.days[d][s] = list[Math.floor(rand() * list.length)].id; }
       else if (mv < 0.84) { d2 = Math.floor(rand() * 7); if (d2 === d || cur.locks[d2 + s]) continue; old2 = cur.days[d2][s]; cur.days[d][s] = old2; cur.days[d2][s] = old; }
       else { // tencere: dünkü akşam yemeği bugün öğlene
-        if (s !== 'O' || d === 0) continue; const prev = cur.days[d - 1].A; if (!prev || !REC[prev].s.includes('O') || !eligible(REC[prev], ctx.prefs)) continue; cur.days[d].O = prev;
+        if (s !== 'O' || d === 0) continue; const prev = cur.days[d - 1].A; if (!prev || !REC[prev].s.includes('O') || !eligible(REC[prev], ctx.prefs) || (ctx.prefs.ogleTip === 'soguk' && !SOGUK_OGLE.has(prev))) continue; cur.days[d].O = prev;
       }
       const ns = evaluate(ctx, cur);
       if (ns <= curS || rand() < Math.exp((curS - ns) / T)) { curS = ns; if (ns < bestS) { bestS = ns; best = JSON.parse(JSON.stringify(cur)); } }
@@ -506,7 +559,7 @@
         const mcost = ing.reduce((t, x) => t + x.g * priceG(x.id), 0);
         cost += mcost * ctx.hh.H;
         const leftover = d > 0 && s === 'O' && plan.days[d - 1].A === rid;
-        meals.push({ slot: s, slotAd: SLOT_NAMES[s], id: rid, ad: r.ad, f: dd.f, kcal: n.k * dd.f, p: n.p * dd.f, c: n.c * dd.f, y: n.y * dd.f, cost: mcost, ing, leftover, d: r.d, locked: !!(plan.locks && plan.locks[d + s]) });
+        meals.push({ slot: s, slotAd: SLOT_NAMES[s], id: rid, ad: r.ad, f: dd.f, kcal: n.k * dd.f, p: n.p * dd.f, c: n.c * dd.f, y: n.y * dd.f, cost: mcost, ing, leftover, d: sureOf(r, ctx.prefs), locked: !!(plan.locks && plan.locks[d + s]) });
       }
       const date = addDays(start, d);
       return { i: d, date, label: dayLabel(date), long: dateLong(date), kcal: dd.k, p: dd.p, veg: dd.veg, f: dd.f, meals, cost, target: dd.tgt, ek: Math.round(dd.tgt - ctx.target) };
@@ -560,7 +613,7 @@
     for (const r of (ctx.candAll || ctx.cand)[s]) {
       if (r.id === cur) continue;
       plan.days[d][s] = r.id; const ev = evaluate(ctx, plan, true);
-      res.push({ id: r.id, ad: r.ad, delta: ev.cost.total, score: ev.score - baseScore, p: ctx.recNut[r.id].p * ev.days[d].f, kcal: ctx.recNut[r.id].k * ev.days[d].f, d: r.d, e: r.e });
+      res.push({ id: r.id, ad: r.ad, delta: ev.cost.total, score: ev.score - baseScore, p: ctx.recNut[r.id].p * ev.days[d].f, kcal: ctx.recNut[r.id].k * ev.days[d].f, d: sureOf(r, ctx.prefs), e: r.e });
     }
     plan.days[d][s] = cur;
     const curCost = evaluate(ctx, plan, true).cost.total;
@@ -636,6 +689,7 @@
   const api = { D, ING, REC, MK, ACT, SLOT_NAMES, DAY_NAMES, DAY_SHORT, MONTHS, OLIVE_ESSENTIAL,
     targets, bmiOf, household, makeContext, evaluate, optimize, optimizeIter, report, minBudget, alternatives, cookable, consume, addToPantry,
     packPrices, coverCost, unitPrice, campaignFor, available, priceOverrides, priceSource, matchLine, isNonFood, norm, recipeNutrition, ingredientsOf, eligible,
+    STIL, SOGUK_OGLE, ARA_TATLI, FIRIN_GEREK, AIRFRYER_OLUR, sureOf, ekipmanUygun, slotsFor,
     tl, tl0, qty, gram, frac, addDays, dayLabel, dateLong, hash, rng };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.FS = api;

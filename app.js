@@ -3,8 +3,8 @@
 'use strict';
 const FS = window.FS, D = FS.D;
 const KEY = 'fitsepet.v1';
-const SURUM = '1.7.1';
-const SURUM_TARIH = '5 Aralık 2026';
+const SURUM = '1.8';
+const SURUM_TARIH = '7 Aralık 2026';
 let installEvt = null;
 const standalone = () => { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } };
 let S = null;           // durum
@@ -104,7 +104,7 @@ function demoState() {
   const p = { ad: 'Deniz', cinsiyet: 'e', yas: 29, boy: 178, kilo: 88, aktivite: 1.55, hedef: 'ver', mod: 'dengeli', hedefKilo: 80 };
   const st = staples(t); st.add('ispanak', 300, 1); st.add('yogurt', 600); st.add('yumurta', 330); st.add('sogan', 800); st.add('patates', 900); st.add('limon', 200);
   const s = { v: 1, ornek: true, onboarded: true, profil: p, hane: [p], butce: 1500, butceTipi: 'kasa', marketler: ['bim', 'a101', 'sok', 'migros'], strateji: 'iki',
-    tercih: { diyet: 'hepsi', balikYok: false, kirmiziYok: false, alerji: [], sevmem: [], cay: 4, seker: 1, su: 'musluk', pisirmeYagi: 'aycicek', maxDakika: 0 },
+    tercih: { ogunler: {}, ogleTip: 'sicak', araTip: 'farketmez', ekipman: { firin: true, airfryer: false, blender: true, duduklu: true }, stil: {}, istemem: [], diyet: 'hepsi', balikYok: false, kirmiziYok: false, alerji: [], sevmem: [], cay: 4, seker: 1, su: 'musluk', pisirmeYagi: 'aycicek', maxDakika: 0 },
     kiler: st.k, baslangic: t, tamam: {}, su: {}, liste: {}, fiyatlar: {}, fiyatKaynak: [], fisler: [], disari: [], kilo: [], diyetisyen: null };
   s.su[t] = 3;
   // geçmiş 5 haftanın örnek fişleri
@@ -149,7 +149,7 @@ function olay(ad, o) { try { if (window.FSIZ) FSIZ.olay(ad, o); } catch (e) { /*
 function genPlan(done, opts) {
   // Ortak havuz açıksa menüden önce güncel fiyatları al (en fazla 2,5 sn bekle); menü gerçek fiyatlarla kurulsun
   const sonra = () => { olay('menu_olustu', { yeniden: !!(S && S.plan) }); if (done) done(); setTimeout(havuzSync, 400); };
-  loaderShow(); syncEk();
+  if (!(opts && opts.sessiz)) loaderShow(); syncEk();
   const isler = [resmiYukle(true)];
   if (window.FSHAVUZ && FSHAVUZ.acik() && S) { FSHAVUZ.durum(S); isler.push(FSHAVUZ.cek(S).catch(() => false)); }
   Promise.race([Promise.all(isler), new Promise((r) => setTimeout(r, 2500))]).then(() => genPlanRun(sonra, opts));
@@ -161,7 +161,7 @@ function loaderShow() {
   L.hidden = false;
 }
 function genPlanRun(done, opts) {
-  if ($('#loader').hidden || !$('#ldBar')) loaderShow();
+  if (!(opts && opts.sessiz) && ($('#loader').hidden || !$('#ldBar'))) loaderShow();
   const L = $('#loader');
   const base = opts && opts.keepLocks && S.plan ? S.plan : null;
   const it = FS.optimizeIter(S, { seed: (Date.now() & 0xffff) + 1, base, iter: 9000 });
@@ -295,7 +295,8 @@ function vListe() {
   const ekM = Object.keys(byM).filter((m) => !R.chosen.includes(m));
   if (ekM.length) h += '<p class="tiny mute" style="margin:4px 0 8px;text-align:center;font-family:var(--f-body)">' + esc(R.list.filter((x) => ekM.includes(x.pick.m)).map((x) => x.ad).join(', ')) + ' seçtiğin ikilide bulunmuyor; ' + (R.list.filter((x) => ekM.includes(x.pick.m)).length > 1 ? 'bunlar' : 'bunun') + ' için ' + esc(ekM.map((m) => MK[m].ad).join(', ')) + ' sepeti eklendi.</p>';
   Object.entries(byM).forEach(([m, v]) => { h += '<div class="rl"><span>' + esc(MK[m].ad) + ' sepeti</span><span>' + tl(v) + '</span></div>'; });
-  h += '<hr><div class="rl tot"><span>TOPLAM</span><span>' + tl(R.total) + '</span></div>' + (R.saving > 1 ? '<div class="rl"><span>En pahalı tek markete göre</span><span style="color:var(--tomato)">−' + tl(R.saving) + '</span></div>' : '') + '</div>';
+  const yenecek = R.list.reduce((t, x) => t + (x.pick && x.pick.bought ? x.pick.cost * Math.min(1, x.toBuy / x.pick.bought) : 0), 0);
+  h += '<hr><div class="rl tot"><span>TOPLAM</span><span>' + tl(R.total) + '</span></div>' + (R.total - yenecek > 1 ? '<div class="rl"><span>Bu hafta yiyeceklerin</span><span>' + tl(yenecek) + '</span></div><div class="rl"><span>Kilere kalacak</span><span>' + tl(R.total - yenecek) + '</span></div><div style="text-align:center;margin-top:6px"><button class="link" data-act="ikitutar" style="font-family:var(--f-body);font-size:13px">Neden iki tutar?</button></div>' : '') + (R.saving > 1 ? '<div class="rl"><span>En pahalı tek markete göre</span><span style="color:var(--tomato)">−' + tl(R.saving) + '</span></div>' : '') + '</div>';
   // karşılaştırma
   const mx = Math.max(...R.marketTotals.map((x) => x.total));
   h += '<div class="card"><h3>Aynı liste hangi markette kaç lira?</h3><div class="bars" style="margin-top:8px">';
@@ -510,7 +511,7 @@ function afterRender() {
 
 // ---------- alt sayfalar ----------
 function openSheet(html) { $('#sheetBody').dataset.lib = ''; $('#sheetBody').innerHTML = html; $('#sheet').hidden = false; $('#sheet .panel').scrollTop = 0; if (window.FSEX) FSEX.mountAll($('#sheetBody')); }
-function closeSheet() { $('#sheet').hidden = true; $('#sheetBody').innerHTML = ''; }
+function closeSheet() { $('#sheet').hidden = true; $('#sheetBody').innerHTML = ''; ekranBirak(); }
 function shead(title, sub) { return '<div class="shead"><div><h2>' + title + '</h2>' + (sub ? '<div class="small mute" style="margin-top:4px">' + sub + '</div>' : '') + '</div><button class="iconbtn" data-act="close" aria-label="Kapat">' + IC.x + '</button></div>'; }
 
 function sRecipe(d, s) {
@@ -523,12 +524,22 @@ function sRecipe(d, s) {
   h += '<div class="section"><h3>Malzemeler</h3><span class="small mute">' + (H > 1.05 ? 'hane için ' + n1(H * m.f) + ' porsiyon' : 'senin porsiyonun ×' + n1(m.f)) + '</span></div>';
   m.ing.forEach((x) => { const g = ING[x.id]; const has = S.kiler[x.id] && S.kiler[x.id].g >= x.g * H * 0.95; h += '<div class="ing"><i style="background:' + g.renk + '"></i><span>' + esc(g.ad) + (has ? ' <span class="tag g">kilerde</span>' : '') + '</span><span>' + esc(FS.qty(x.id, x.g * H)) + '</span></div>'; });
   if (S.tercih.pisirmeYagi === 'aycicek' && !FS.OLIVE_ESSENTIAL.has(r.id) && r.m.some(([id]) => id === 'zeytinyagi')) h += '<p class="tiny mute" style="margin-top:6px">Pişirmede ayçiçek yağı seçtin; zeytinyağı yerine kullanıldı.</p>';
-  h += '<div class="section"><h3>Yapılışı</h3></div><ol class="stepsl">' + r.a.map((a) => '<li>' + esc(a) + '</li>').join('') + '</ol>';
+  const ek = S.tercih.ekipman || {}; const notlar = [];
+  if (ek.firin === false && ek.airfryer && FS.FIRIN_GEREK.has(r.id)) notlar.push('Fırın yerine airfryer: sıcaklığı yaklaşık 20 °C düşür, süreyi beşte bir kısalt; sığmazsa iki partide pişir.');
+  if (ek.duduklu === false && r.id === 'nohutyemegi') notlar.push('Düdüklün yoksa ıslattığın nohutu normal tencerede yaklaşık 60 dakika haşla.');
+  if (ek.blender === false && r.a.some((a) => /blender/i.test(a))) notlar.push('Blenderın yoksa ezici ya da çatalla ez; tanesiyle de olur.');
+  h += '<div class="section"><h3>Yapılışı</h3><span class="small mute">Pişirirken adımlara dokun</span></div>' + notlar.map((n) => '<p class="note" style="margin:0 0 8px">' + esc(n) + '</p>').join('') + '<ol class="stepsl">' + r.a.map((a, i) => '<li><button class="adim" data-act="adim" aria-pressed="false"><span class="adimno" aria-hidden="true">' + (i + 1) + '</span><span>' + esc(a) + '</span></button></li>').join('') + '</ol>';
   h += '<div class="btns"><button class="btn" data-act="done" data-d="' + d + '" data-s="' + s + '">' + (done ? 'Yenmedi olarak işaretle' : 'Pişirdim, yedim') + '</button><button class="btn ghost" data-act="swap" data-d="' + d + '" data-s="' + s + '">Değiştir</button><button class="iconbtn" data-act="lock" data-d="' + d + '" data-s="' + s + '" aria-pressed="' + locked + '" aria-label="Kilitle">' + IC.lock + '</button></div>';
   if (d <= todayIdx()) h += '<div class="btns" style="margin-top:8px"><button class="btn line block" data-act="disekle" data-d="' + d + '" data-s="' + s + '">Bunun yerine dışarıda yedim</button></div>';
-  h += '<p class="tiny mute" style="margin-top:10px">“Pişirdim” dediğinde kullanılan malzemeler kilerinden düşülür. Besin değerleri yaklaşıktır.</p>';
-  openSheet(h);
+  h += '<div class="btns" style="margin-top:8px"><button class="btn ghost block" data-act="istemem" data-d="' + d + '" data-s="' + s + '">Bana göre değil, bir daha önerme</button></div>';
+  h += '<p class="tiny mute" style="margin-top:10px">“Pişirdim” dediğinde kullanılan malzemeler kilerinden düşülür. Bu sayfa açıkken ekran kararmaz. Besin değerleri yaklaşıktır.</p>';
+  openSheet(h); ekranAcik();
 }
+// pişirirken ekran kararmasın (tarif sayfası açıkken)
+let EKRAN_KILIT = null;
+function ekranAcik() { try { if (navigator.wakeLock && !EKRAN_KILIT) navigator.wakeLock.request('screen').then((w) => { EKRAN_KILIT = w; w.addEventListener('release', () => { EKRAN_KILIT = null; }); }).catch(() => {}); } catch (e) { /* desteklenmiyor */ } }
+function ekranBirak() { try { if (EKRAN_KILIT) EKRAN_KILIT.release(); } catch (e) { /* yok */ } EKRAN_KILIT = null; }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !$('#sheet').hidden && $('#sheetBody .stepsl')) ekranAcik(); });
 function sSwap(d, s) {
   openSheet(shead('Değiştir', 'Hesaplanıyor…'));
   setTimeout(() => {
@@ -758,6 +769,12 @@ function sSettings() {
   h += '<label class="toggle"><span>Balık yemem</span><input type="checkbox" id="s_bal"' + (t.balikYok ? ' checked' : '') + '></label><label class="toggle"><span>Kırmızı et yemem</span><input type="checkbox" id="s_kir"' + (t.kirmiziYok ? ' checked' : '') + '></label>';
   h += '<div class="grid3"><label class="f"><span>Çay (bardak/gün)</span><input class="in" id="s_cay" type="number" min="0" max="20" value="' + (t.cay || 0) + '"></label><label class="f"><span>Bardak başı şeker</span><input class="in" id="s_sek" type="number" min="0" max="5" value="' + (t.seker || 0) + '"></label><label class="f"><span>İçme suyu</span>' + sel('s_su', [['musluk', 'Arıtma'], ['pet', '5 L pet'], ['damacana', 'Damacana']], t.su) + '</label></div>';
   h += '<label class="f"><span>Hafta içi en fazla pişirme süresi</span>' + sel('s_dk', [[0, 'Sınır yok'], [20, '20 dakika'], [30, '30 dakika'], [45, '45 dakika']], t.maxDakika || 0) + '</label>';
+  SD = JSON.parse(JSON.stringify({ ogunler: t.ogunler || {}, ogleTip: t.ogleTip || 'sicak', araTip: t.araTip || 'farketmez', ekipman: t.ekipman || { firin: true, airfryer: false, blender: true, duduklu: true }, stil: t.stil || {}, sevmem: t.sevmem || [], istemem: t.istemem || [], diyet: t.diyet, balikYok: t.balikYok, kirmiziYok: t.kirmiziYok, alerji: t.alerji || [] }));
+  h += '<h3 style="margin-top:18px">Öğünler</h3>' + ogunHTML(SD, 'st', fullRep().target);
+  h += '<h3 style="margin-top:18px">Mutfağında neler var?</h3>' + mutfakHTML(SD, 'st');
+  h += '<h3 style="margin-top:18px">Tarz tercihlerin</h3><p class="tiny mute" style="margin-top:4px">Dokundukça değişir: ♥ severim, ✕ daha az, boş fark etmez.</p><div class="chips" style="margin-top:8px">' + stilKartlari(SD).map((x) => stilChip(x, +(SD.stil[x.id] || 0), 'st')).join('') + '</div>';
+  h += sevmemHTML(SD, 'st');
+  if (SD.istemem.length) h += '<h3 style="margin-top:18px">Gizlediğin tarifler</h3>' + SD.istemem.filter((id) => REC[id]).map((id) => '<div class="ing"><i style="background:var(--line)"></i><span>' + esc(REC[id].ad) + '</span><button class="link" data-act="gizgerial" data-v="' + id + '">Geri al</button></div>').join('');
   h += '<div class="btns"><button class="btn block" data-act="setsave">Kaydet ve menüyü yenile</button></div>';
   h += '<h3 style="margin-top:22px">Antrenman</h3><p class="small mute" style="margin-top:6px">' + (spOn() ? esc(YER_AD[spN().yer]) + ' · haftada ' + spN().gunler.length + ' gün · ' + spN().sure + ' dk' : 'Antrenman planı kapalı.') + '</p><div class="btns"><button class="btn line sm" data-act="spayar">Antrenman ayarları</button></div>';
   if (window.FSHAVUZ && FSHAVUZ.acik()) {
@@ -793,6 +810,7 @@ function saveSettings() {
   S.hane = [p, ...readMembers($('#s_hane'))];
   S.butce = +v('s_butce'); S.butceTipi = v('s_btip');
   Object.assign(S.tercih, { diyet: v('s_diyet'), pisirmeYagi: v('s_yag'), balikYok: c('s_bal'), kirmiziYok: c('s_kir'), cay: +v('s_cay') || 0, seker: +v('s_sek') || 0, su: v('s_su'), maxDakika: +v('s_dk') || 0 });
+  if (SD) Object.assign(S.tercih, { ogunler: SD.ogunler, ogleTip: SD.ogleTip, araTip: SD.araTip, ekipman: SD.ekipman, stil: SD.stil, sevmem: SD.sevmem, istemem: SD.istemem });
   const mk = [...document.querySelectorAll('#s_mk .chip[aria-pressed=true]')].map((b) => b.dataset.v);
   S.marketler = mk.length ? mk : ['bim', 'a101'];
   S.ornek = false; closeSheet(); save(); genPlan(() => render(), { keepLocks: false });
@@ -1106,29 +1124,31 @@ function plDraw() {
 // ---------- onboarding ----------
 function startOnboarding() {
   OB = { step: 0, p: { ad: '', cinsiyet: 'k', yas: 30, boy: 165, kilo: 70, aktivite: 1.375, hedef: 'ver', mod: 'dengeli', hedefKilo: null, gebelik: false, kronik: false }, hane: [],
-    t: { diyet: 'hepsi', balikYok: false, kirmiziYok: false, alerji: [], sevmem: [], cay: 4, seker: 1, su: 'musluk', pisirmeYagi: 'aycicek', maxDakika: 0 },
+    t: { ogunler: {}, ogleTip: 'sicak', araTip: 'farketmez', ekipman: { firin: true, airfryer: false, blender: true, duduklu: true }, stil: {}, istemem: [], diyet: 'hepsi', balikYok: false, kirmiziYok: false, alerji: [], sevmem: [], cay: 4, seker: 1, su: 'musluk', pisirmeYagi: 'aycicek', maxDakika: 0 }, kart: 0,
     butce: 1500, butceTipi: 'kasa', marketler: ['bim', 'a101', 'sok', 'migros'], strateji: 'iki', temel: true, minB: null,
     spor: { yer: 'ev', gun: 3, sure: 30, seviye: 1, dambil: false, sakat: [], hb: [] } };
   drawOB();
 }
-const OB_STEPS = 7;
+const OB_SIRA = ['hos', 'profil', 'hedef', 'hane', 'tercih', 'ogun', 'tarz', 'mutfak', 'spor', 'butce'];
+const OB_STEPS = OB_SIRA.length;
+const obAd = () => OB_SIRA[OB.step];
 function drawOB() {
   const F = $('#full'); F.hidden = false; const o = OB, p = o.p;
   const bar = '<div class="steps">' + Array.from({ length: OB_STEPS - 1 }, (_, i) => '<i class="' + (i < o.step ? 'on' : '') + '"></i>').join('') + '</div>';
   const seg = (field, opts, v, scope) => '<div class="seg" role="group">' + opts.map(([k, l]) => '<button data-act="obset" data-f="' + field + '" data-sc="' + (scope || 'p') + '" data-v="' + k + '" aria-pressed="' + (String(v) === String(k)) + '">' + esc(l) + '</button>').join('') + '</div>';
   let h = '';
-  if (o.step === 0) {
+  if (obAd() === 'hos') {
     h = '<div style="margin:auto 0;text-align:left"><div class="brand"><svg width="40" height="40" viewBox="0 0 64 64" aria-hidden="true"><use href="#logo"/></svg><span>Fit<b>Sepet</b></span></div>' +
       '<div style="width:220px;margin:26px auto 18px">' + plateSVG([{ c: '#e3402b', w: 3 }, { c: '#5f9e43', w: 2.4 }, { c: '#f4c03f', w: 2 }, { c: '#dd7736', w: 1.8 }, { c: '#efc39d', w: 2.2 }, { c: '#c69853', w: 1.6 }], { seed: 4 }) + '</div>' +
       '<h1>Diyetini cüzdanına göre yaz.</h1><p class="mute" style="margin-top:10px">Hedefine göre haftalık menü, gram gram alışveriş listesi, 7 markette fiyat karşılaştırması, fişten kiler ve harcama takibi.</p></div>' +
       '<div class="onb-foot" style="flex-direction:column"><button class="btn block" data-act="obnext">Kendi planımı kur</button><button class="btn ghost block" data-act="obdemo">Örnek profille gez</button>' + (window.FSIZ && FSIZ.canli ? '<label class="toggle" style="margin-top:6px;font-size:13.5px"><span>Anonim kullanım istatistiği göndererek uygulamanın gelişmesine yardım et<br><span class="tiny mute">Ad, ölçü, sağlık, bütçe ya da fiş bilgisi gönderilmez.</span></span><input type="checkbox" data-izin="istatistik"' + (FSIZ.izin().istatistik ? ' checked' : '') + '></label>' : '') + '<p class="tiny mute" style="text-align:center;margin-top:6px">18 yaş ve üstü içindir. Tıbbi beslenme tedavisi yerine geçmez.</p></div>';
-  } else if (o.step === 1) {
+  } else if (obAd() === 'profil') {
     h = bar + '<h1>Seni tanıyalım</h1><p class="mute" style="margin-top:6px">Günlük enerji ihtiyacını bunlardan hesaplıyoruz.</p>' +
       '<label class="f"><span>Adın</span><input class="in" data-ob="ad" value="' + esc(p.ad) + '" autocomplete="given-name"></label><label class="f"><span>Cinsiyet</span>' + seg('cinsiyet', [['k', 'Kadın'], ['e', 'Erkek']], p.cinsiyet) + '</label>' +
       '<div class="grid3"><label class="f"><span>Yaş</span><input class="in" data-ob="yas" type="number" inputmode="numeric" value="' + p.yas + '"></label><label class="f"><span>Boy (cm)</span><input class="in" data-ob="boy" type="number" inputmode="numeric" value="' + p.boy + '"></label><label class="f"><span>Kilo (kg)</span><input class="in" data-ob="kilo" type="number" inputmode="decimal" step="0.1" value="' + p.kilo + '"></label></div>' +
       (p.yas < 18 ? '<div class="warn">FitSepet 18 yaş ve üstü içindir. Büyüme döneminde beslenme planı için ailen ve doktorunla konuşmanı öneririz.</div>' : '') +
       '<label class="toggle"><span>Hamileyim ya da emziriyorum</span><input type="checkbox" data-obc="gebelik"' + (p.gebelik ? ' checked' : '') + '></label><label class="toggle"><span>Kronik bir sağlık durumum var</span><input type="checkbox" data-obc="kronik"' + (p.kronik ? ' checked' : '') + '></label>';
-  } else if (o.step === 2) {
+  } else if (obAd() === 'hedef') {
     const T = FS.targets(p);
     h = bar + '<h1>Hedefin ne?</h1>' + '<div style="margin-top:12px">' + seg('hedef', [['ver', 'Kilo ver'], ['koru', 'Koru'], ['al', 'Kas yap']], p.hedef) + '</div>' +
       '<div class="result"><div class="mute small">Günlük hedefin</div><div class="big">' + n0(T.kcal) + ' kcal</div><div class="small" style="margin-top:6px">' + n0(T.protein) + ' g protein · ' + n1(T.su) + ' L su' + (T.haftalikDegisim ? ' · haftada yaklaşık ' + n1(Math.abs(T.haftalikDegisim)) + ' kg' + (T.haftalikDegisim < 0 ? ' kayıp' : ' artış') : '') + '</div></div>' +
@@ -1136,19 +1156,25 @@ function drawOB() {
       '<h3 style="margin-top:16px">Ne kadar hareketlisin?</h3>' + FS.ACT.map((a) => '<button class="opt" data-act="obset" data-f="aktivite" data-sc="p" data-v="' + a.v + '" aria-pressed="' + (p.aktivite === a.v) + '"><b>' + esc(a.ad) + '</b><span>' + esc(a.ac) + '</span></button>').join('') +
       '<h3 style="margin-top:16px">Menü nasıl olsun?</h3>' + [['butce', 'Bütçe', 'En ucuz besleyici menü; bakliyat ve mevsim sebzesi ağırlıklı'], ['dengeli', 'Dengeli', 'Fiyat, çeşit ve lezzet dengesi'], ['sporcu', 'Sporcu', 'Yüksek protein; tavuk, yumurta, süzme yoğurt öne çıkar']].map(([k, l, a]) => '<button class="opt" data-act="obset" data-f="mod" data-sc="p" data-v="' + k + '" aria-pressed="' + (p.mod === k) + '"><b>' + l + '</b><span>' + a + '</span></button>').join('') +
       '';
-  } else if (o.step === 3) {
+  } else if (obAd() === 'hane') {
     h = bar + '<h1>Kimler için pişiriyorsun?</h1><p class="mute" style="margin-top:6px">Herkes aynı yemeği yer; porsiyonlar kişiye göre ayarlanır. Çocuklara kalori kısıtlaması uygulanmaz.</p>' +
       '<div class="card plain" style="margin-top:14px"><b>' + esc(p.ad || 'Sen') + '</b><span class="mute small"> · ' + n0(FS.targets(p).kcal) + ' kcal</span></div><div id="ob_hane">' + o.hane.map((m, i) => memberRow(m, i + 1)).join('') + '</div>' +
       '<div class="btns"><button class="btn ghost" data-act="obadd" data-v="y">Yetişkin ekle</button><button class="btn ghost" data-act="obadd" data-v="c">Çocuk ekle</button></div>';
-  } else if (o.step === 4) {
+  } else if (obAd() === 'tercih') {
     const t = o.t; const chip = (f, v, l, on) => '<button class="chip" data-act="obtog" data-f="' + f + '" data-v="' + v + '" aria-pressed="' + on + '">' + esc(l) + '</button>';
     h = bar + '<h1>Neleri yersin?</h1><div style="margin-top:12px">' + seg('diyet', [['hepsi', 'Her şey'], ['vejetaryen', 'Vejetaryen'], ['vegan', 'Vegan']], t.diyet, 't') + '</div>' +
       '<label class="toggle"><span>Balık yemem</span><input type="checkbox" data-obt="balikYok"' + (t.balikYok ? ' checked' : '') + '></label><label class="toggle"><span>Kırmızı et yemem</span><input type="checkbox" data-obt="kirmiziYok"' + (t.kirmiziYok ? ' checked' : '') + '></label>' +
       '<h3 style="margin-top:14px">Alerjin var mı?</h3><div class="chips" style="margin-top:8px">' + [['sut', 'Süt'], ['yumurta', 'Yumurta'], ['gluten', 'Gluten'], ['kuruyemis', 'Kuruyemiş, fıstık'], ['balik', 'Balık'], ['kabuklu', 'Karides, kabuklu'], ['susam', 'Susam']].map(([k, l]) => chip('alerji', k, l, t.alerji.includes(k))).join('') + '</div>' +
-      '<h3 style="margin-top:14px">Sevmediklerin</h3><div class="chips" style="margin-top:8px">' + ['kiyma', 'hamsi', 'ispanak', 'pirasa', 'lahana', 'karnabahar', 'brokoli', 'mantar', 'nohut', 'kfasulye', 'ton', 'lor', 'kefir', 'kabak'].map((k) => chip('sevmem', k, ING[k].ad.replace(/ \(.*\)/, ''), t.sevmem.includes(k))).join('') + '</div>' +
+      sevmemHTML(t, 'ob') +
       '<div class="grid2" style="margin-top:12px"><label class="f"><span>Günde kaç bardak çay?</span><input class="in" data-obn="cay" type="number" min="0" max="20" value="' + t.cay + '"></label><label class="f"><span>Bardak başı şeker (küp)</span><input class="in" data-obn="seker" type="number" min="0" max="5" value="' + t.seker + '"></label></div>' +
       (t.cay * t.seker > 0 ? '<div class="note">Çaydaki şeker günde ' + n0(t.cay * t.seker * 3 * 3.87) + ' kcal ediyor; menü bunu hesaba katar.</div>' : '');
-  } else if (o.step === 5) {
+  } else if (obAd() === 'ogun') {
+    h = bar + '<h1>Hangi öğünleri planlayalım?</h1><p class="mute" style="margin-top:6px">Günlük kaloriyi seçtiğin öğünlere bölüyoruz; öğün azaldıkça porsiyonlar büyür.</p>' + ogunHTML(o.t, 'ob', FS.targets(p).kcal);
+  } else if (obAd() === 'tarz') {
+    h = bar + tarzAdimHTML();
+  } else if (obAd() === 'mutfak') {
+    h = bar + '<h1>Mutfağında neler var?</h1><p class="mute" style="margin-top:6px">Ocak ve tencere, tava her mutfakta var sayılır. Olmayan aletin tarifleri menüne girmez.</p>' + mutfakHTML(o.t, 'ob');
+  } else if (obAd() === 'spor') {
     const sp = o.spor; const segS = (f, opts, v) => '<div class="seg" role="group">' + opts.map(([k, l]) => '<button data-act="obsp" data-f="' + f + '" data-v="' + k + '" aria-pressed="' + (String(v) === String(k)) + '">' + esc(l) + '</button>').join('') + '</div>';
     h = bar + '<h1>Spor nerede?</h1><p class="mute" style="margin-top:6px">Antrenman planın buna göre hazırlanır. Sonra Antrenman sekmesinden istediğin zaman değiştirebilirsin.</p>' +
       [['salon', 'Spor salonunda', 'Makine ve serbest ağırlıklarla'], ['ev', 'Evde', 'Ekipmansız; dambılın varsa onunla'], ['karma', 'İkisi de (karma)', 'Bazı günler salon, bazı günler ev'], ['yok', 'Şimdilik spor yok', 'Sadece beslenme planı']].map(([k, l, a]) => '<button class="opt" data-act="obsp" data-f="yer" data-v="' + k + '" aria-pressed="' + (sp.yer === k) + '"><b>' + esc(l) + '</b><span>' + esc(a) + '</span></button>').join('');
@@ -1161,7 +1187,7 @@ function drawOB() {
         '<h3 style="margin-top:14px">Ağrın ya da rahatsızlığın var mı?</h3><div style="margin-top:8px">' + sakatChips(sp.sakat, 'obspsakat') + '</div>' +
         (sp.yer === 'karma' ? '<p class="tiny mute" style="margin-top:10px">Karma planda ilk ve son antrenman günü salonda, diğerleri evde olur. Salon günlerini sonra değiştirebilirsin.</p>' : '');
     }
-  } else if (o.step === 6) {
+  } else if (obAd() === 'butce') {
     h = bar + '<h1>Bütçe ve marketler</h1>' +
       '<label class="f"><span>Haftalık mutfak bütçesi: <b class="num" id="ob_bv">' + tl0(o.butce) + '</b>' + (o.hane.length ? ' (hane toplamı)' : '') + '</span><input type="range" data-obr="butce" min="400" max="20000" step="50" value="' + o.butce + '"></label>' +
       '<div class="note" id="ob_min">' + (o.minB ? 'Bu hedef ve tercihlerle besleyici bir haftanın kasaya en düşük maliyeti yaklaşık <b>' + tl0(o.minB.cash) + '</b> (kilere kalanlar düşülünce ' + tl0(o.minB.effective) + ').' : 'En düşük gerçekçi bütçe hesaplanıyor…') + '</div>' +
@@ -1174,8 +1200,9 @@ function drawOB() {
       '<p class="tiny mute" style="margin-top:10px">Kilo, boy ve sağlık bilgilerin bu tarayıcıda saklanır. Devam ederek bu bilgilerin menünü hesaplamak için kullanılmasına onay vermiş olursun.</p>';
     if (!o.minB) setTimeout(() => { try { o.minB = FS.minBudget(obState()); } catch (e) { o.minB = null; } const el = $('#ob_min'); if (el && o.minB) el.innerHTML = 'Bu hedef ve tercihlerle besleyici bir haftanın kasaya en düşük maliyeti yaklaşık <b>' + tl0(o.minB.cash) + '</b> (kilere kalanlar düşülünce ' + tl0(o.minB.effective) + ').'; }, 60);
   }
-  if (o.step > 0) h += '<div class="onb-foot"><button class="btn ghost" data-act="obback">Geri</button><button class="btn" data-act="obnext"' + (o.step === 1 && (p.yas < 18 || !p.boy || !p.kilo) ? ' disabled' : '') + '>' + (o.step === OB_STEPS - 1 ? 'Menümü oluştur' : 'Devam') + '</button></div>';
+  if (o.step > 0) h += '<div class="onb-foot"><button class="btn ghost" data-act="obback">Geri</button><button class="btn" data-act="obnext"' + (obAd() === 'profil' && (p.yas < 18 || !p.boy || !p.kilo) ? ' disabled' : '') + '>' + (o.step === OB_STEPS - 1 ? 'Menümü oluştur' : 'Devam') + '</button></div>';
   F.innerHTML = h; F.scrollTop = 0;
+  if (obAd() === 'tarz') kartKaydir($('#swk'));
 }
 function obSpor(sp) {
   if (!sp || sp.yer === 'yok') return { aktif: false, yer: 'ev', gunler: [1, 3, 5] };
@@ -1190,7 +1217,98 @@ function obState() {
     tercih: { ...o.t }, kiler, baslangic: t, tamam: {}, su: {}, liste: {}, fiyatlar: {}, fiyatKaynak: [], fisler: [], disari: [], kilo: [{ t, kg: p.kilo }], diyetisyen: null,
     spor: obSpor(o.spor) };
 }
-function finishOB() { olay('kurulum_bitti', { antrenman: !!(OB && OB.spor) }); S = obState(); $('#full').hidden = true; OB = null; save(); genPlan(() => go('bugun')); }
+// ---------- öğün, mutfak, tarz ve istemediklerin (kurulum ve ayarlar ortak) ----------
+let SD = null; // ayarlar taslağı (S.tercih kopyası)
+const TT = (sc) => (sc === 'ob' ? OB.t : SD);
+function ogunHTML(t, sc, kcal) {
+  const o = t.ogunler || {}; const on = (k) => o[k] !== false;
+  const s2 = o.S2 === true || (o.S2 == null && on('S') && kcal >= 2300);
+  const tg = (k, l, a, chk, dis) => '<label class="toggle"><span>' + l + (a ? '<br><span class="tiny mute">' + a + '</span>' : '') + '</span><input type="checkbox" data-tt="ogunler.' + k + '" data-sc="' + sc + '"' + (chk ? ' checked' : '') + (dis ? ' disabled' : '') + '></label>';
+  const sg = (k, opts, v) => '<div class="seg" role="group" style="margin:2px 0 10px">' + opts.map(([x, l]) => '<button data-act="ttsec" data-k="' + k + '" data-sc="' + sc + '" data-v="' + x + '" aria-pressed="' + (v === x) + '">' + l + '</button>').join('') + '</div>';
+  let h = '<div style="margin-top:12px">';
+  h += tg('K', 'Kahvaltı', '', on('K'));
+  h += tg('O', 'Öğle yemeği', '', on('O'));
+  if (sc !== 'ob' || on('O')) h += sg('ogleTip', [['sicak', 'Sıcak yemek'], ['soguk', 'Soğuk, yanımda götürürüm']], t.ogleTip || 'sicak');
+  h += tg('A', 'Akşam yemeği', 'Her zaman planlanır', true, true);
+  h += tg('Y', 'Akşamın yanına çorba ya da salata', '', on('Y'));
+  h += tg('S', 'Ara öğün', '', on('S'));
+  if (sc !== 'ob' || on('S')) h += sg('araTip', [['tatli', 'Tatlı'], ['tuzlu', 'Tuzlu'], ['farketmez', 'Fark etmez']], t.araTip || 'farketmez');
+  h += tg('S2', 'İkinci ara öğün', 'Günlük kalorin yüksekse işine yarar', s2);
+  return h + '</div>';
+}
+function mutfakHTML(t, sc) {
+  const e = t.ekipman || {};
+  const tg = (k, l, a) => '<label class="toggle"><span>' + l + (a ? '<br><span class="tiny mute">' + a + '</span>' : '') + '</span><input type="checkbox" data-tt="ekipman.' + k + '" data-sc="' + sc + '"' + (e[k] !== false && !(k === 'airfryer' && !e[k]) ? ' checked' : '') + '></label>';
+  let h = '<div style="margin-top:12px">' + tg('firin', 'Fırın', '') + tg('airfryer', 'Airfryer', 'Fırın yoksa fırın yemeklerinin çoğunu bununla yaparsın') + tg('blender', 'Blender ya da el blenderı', 'Smoothie için gerekir; çorbalar onsuz da olur') + tg('duduklu', 'Düdüklü tencere', 'Yoksa nohut gibi bakliyatlar daha uzun pişer') + '</div>';
+  h += '<p class="note" id="mutfakNot_' + sc + '">' + mutfakNot(e) + '</p>';
+  return h;
+}
+function mutfakNot(e) {
+  const nF = FS.FIRIN_GEREK.size, nA = [...FS.FIRIN_GEREK].filter((x) => FS.AIRFRYER_OLUR.has(x)).length;
+  if (e.firin === false && !e.airfryer) return 'Fırın isteyen ' + nF + ' tarif menüne girmez.';
+  if (e.firin === false && e.airfryer) return 'Fırın tariflerinden ' + nA + ' tanesini airfryer’da yaparsın, kalan ' + (nF - nA) + ' tarif menüne girmez.';
+  return 'Tüm tarifler menüne girebilir.';
+}
+function sevmemAdaylari() {
+  const say = {};
+  for (const r of D.RECIPES) for (const [id, g] of r.m) { const x = ING[id]; if (!x || x.r === 'baharat' || x.r === 'yag' || g < 15 || ['tuz', 'su', 'seker', 'un', 'kuru_sogan', 'sogan', 'sarimsak', 'salca', 'limon'].includes(id)) continue; say[id] = (say[id] || 0) + 1; }
+  return Object.keys(say).sort((a, b) => ING[a].ad.localeCompare(ING[b].ad, 'tr'));
+}
+function sevmemHTML(t, sc) {
+  const sel = t.sevmem || [];
+  return '<h3 style="margin-top:14px">Hiç görmek istemediğin bir şey var mı?</h3><p class="small mute" style="margin-top:4px">Seçtiklerin menüne hiç girmez.</p>' +
+    '<input class="in" type="search" data-sevara="1" placeholder="Malzeme ara" aria-label="Malzeme ara" style="margin:8px 0">' +
+    '<div class="chips sevlist">' + sevmemAdaylari().map((id) => '<button class="chip" data-act="ttcok" data-k="sevmem" data-sc="' + sc + '" data-v="' + id + '" data-ad="' + esc(ING[id].ad.toLocaleLowerCase('tr-TR')) + '" aria-pressed="' + sel.includes(id) + '">' + esc(ING[id].ad.replace(/ \(.*\)/, '')) + '</button>').join('') + '</div>';
+}
+function stilKartlari(t) {
+  return FS.STIL.filter((x) => FS.D.RECIPES.filter((r) => x.has(r) && FS.eligible(r, t)).length >= 2);
+}
+function stilChip(x, v, sc) {
+  return '<button class="chip stil' + (v > 0 ? ' sev' : v < 0 ? ' az' : '') + '" data-act="ttstil" data-sc="' + sc + '" data-v="' + x.id + '" aria-label="' + esc(x.ad) + ': ' + (v > 0 ? 'severim' : v < 0 ? 'daha az' : 'fark etmez') + '">' + (v > 0 ? '♥ ' : v < 0 ? '✕ ' : '') + esc(x.ad) + '</button>';
+}
+function tarzAdimHTML() {
+  const t = OB.t; const K = stilKartlari(t); const i = OB.kart || 0; t.stil = t.stil || {};
+  let h = '<h1>Nasıl bir hafta istersin?</h1><p class="mute" style="margin-top:6px">Sevdiğini sağa, daha az istediğini sola kaydır. Hiçbiri tamamen çıkmaz, sadece daha az ya da daha sık gelir.</p>';
+  if (i < K.length) {
+    const x = K[i]; const r = FS.REC[x.ornek] && FS.eligible(FS.REC[x.ornek], t) ? FS.REC[x.ornek] : FS.D.RECIPES.find((y) => x.has(y) && FS.eligible(y, t));
+    h += '<div class="swwrap"><div class="swcard" id="swk" data-v="' + x.id + '"><div class="swplate">' + platedMeal({ id: r.id, ing: r.m.map(([id, g]) => ({ id, g })) }) + '</div><div class="swsay">' + (i + 1) + ' / ' + K.length + '</div><h2>' + esc(x.ad) + '</h2><p class="mute">' + esc(x.ac) + '</p><span class="swlbl sev" aria-hidden="true">Severim</span><span class="swlbl az" aria-hidden="true">Daha az</span></div></div>';
+    h += '<div class="swbtns"><button class="swb az" data-act="obkart" data-v="-1" aria-label="Daha az">✕</button><button class="swb gec" data-act="obkart" data-v="0">Fark etmez</button><button class="swb sev" data-act="obkart" data-v="1" aria-label="Severim">♥</button></div>';
+  } else {
+    const sev = K.filter((x) => t.stil[x.id] > 0), az = K.filter((x) => t.stil[x.id] < 0);
+    h += '<div class="card" style="margin-top:14px"><h3>Tercihlerin</h3><p class="tiny mute" style="margin-top:4px">Bunlar kural değil; menüde neyin daha sık geleceğini belirler. Dokunarak değiştirebilirsin.</p><div class="chips" style="margin-top:10px">' + (sev.length ? sev.map((x) => stilChip(x, 1, 'ob')).join('') : '<span class="small mute">Özellikle sevdiğin bir tarz seçmedin</span>') + '</div>' +
+      (az.length ? '<div class="tiny mute" style="margin-top:12px;font-weight:700;letter-spacing:.04em">DAHA AZ</div><div class="chips" style="margin-top:6px">' + az.map((x) => stilChip(x, -1, 'ob')).join('') + '</div>' : '') +
+      '<div class="btns" style="margin-top:12px"><button class="btn line sm" data-act="obkartsifir">Tekrar kaydır</button><button class="btn line sm" data-act="obkartgeri">Geri al</button></div></div>';
+  }
+  return h;
+}
+// kart kaydırma (dokunma ve fare)
+function kartKaydir(el) {
+  if (!el) return; let x0 = null, dx = 0;
+  el.addEventListener('pointerdown', (e) => { x0 = e.clientX; dx = 0; el.setPointerCapture(e.pointerId); el.style.transition = 'none'; });
+  el.addEventListener('pointermove', (e) => { if (x0 == null) return; dx = e.clientX - x0; el.style.transform = 'translateX(' + dx + 'px) rotate(' + dx / 18 + 'deg)'; el.classList.toggle('sagda', dx > 40); el.classList.toggle('solda', dx < -40); });
+  const bit = () => { if (x0 == null) return; x0 = null; el.style.transition = ''; if (Math.abs(dx) > 90) { el.style.transform = 'translateX(' + (dx > 0 ? 600 : -600) + 'px) rotate(' + (dx > 0 ? 20 : -20) + 'deg)'; setTimeout(() => kartOy(dx > 0 ? 1 : -1), 160); } else { el.style.transform = ''; el.classList.remove('sagda', 'solda'); } };
+  el.addEventListener('pointerup', bit); el.addEventListener('pointercancel', bit);
+}
+function kartOy(v) {
+  const K = stilKartlari(OB.t); const x = K[OB.kart || 0]; if (!x) return;
+  OB.t.stil = OB.t.stil || {}; if (v) OB.t.stil[x.id] = v; else delete OB.t.stil[x.id];
+  OB.kart = (OB.kart || 0) + 1; drawOB();
+}
+function haftanHazirlaniyor(st, sure) {
+  const F = $('#full'); const T = FS.targets(st.profil); const sl = FS.slotsFor(T.kcal, st.tercih); const e = st.tercih.ekipman || {};
+  const mut = ['Ocak'].concat(e.firin !== false ? ['Fırın'] : [], e.airfryer ? ['Airfryer'] : [], e.blender !== false ? ['Blender'] : [], e.duduklu !== false ? ['Düdüklü'] : []).join(', ');
+  const satir = (i, l, v) => '<div class="hzrow" style="animation-delay:' + (0.15 + i * 0.22) + 's"><span class="hzok" aria-hidden="true">' + IC.check + '</span><span>' + l + '</span><b>' + v + '</b></div>';
+  F.innerHTML = '<div style="margin:auto 0;text-align:center"><div class="brand" style="justify-content:center"><svg width="36" height="36" viewBox="0 0 64 64" aria-hidden="true"><use href="#logo"/></svg><span>Fit<b>Sepet</b></span></div><h1 style="margin-top:18px">Haftan hazırlanıyor</h1><p class="mute" style="margin-top:6px">Hedeflerin, yemek tercihlerin ve bütçen bir araya getiriliyor.</p>' +
+    '<div class="card hzcard" style="margin-top:18px;text-align:left">' +
+    satir(0, 'Hedef', ({ ver: 'Kilo vermek', koru: 'Kilonu korumak', al: 'Kas kazanmak' })[st.profil.hedef] || '') + satir(1, 'Kalori', n0(T.kcal) + ' kcal') + satir(2, 'Protein alt sınırı', n0(T.protein) + ' g') +
+    satir(3, 'Öğünler', (7 * sl.length) + ' öğün') + satir(4, 'Mutfak', esc(mut)) + satir(5, 'Bütçe', tl0(st.butce)) + '</div><div class="meter" style="margin-top:16px"><i id="hzBar" style="width:2%"></i></div></div>';
+  F.hidden = false; const bar = $('#hzBar'); if (bar) setTimeout(() => { bar.style.transition = 'width ' + (sure / 1000) + 's linear'; bar.style.width = '100%'; }, 30);
+}
+function finishOB() {
+  olay('kurulum_bitti', { antrenman: !!(OB && OB.spor) }); S = obState(); OB = null; save();
+  const t0 = Date.now(); haftanHazirlaniyor(S, 1900);
+  genPlan(() => { setTimeout(() => { $('#full').hidden = true; go('bugun'); }, Math.max(0, 1900 - (Date.now() - t0))); }, { sessiz: true });
+}
 
 // ---------- olaylar ----------
 document.addEventListener('click', (e) => {
@@ -1208,6 +1326,27 @@ document.addEventListener('click', (e) => {
       const k = d + s; const R = fullRep(); const m = R.days[d].meals.find((x) => x.slot === s);
       if (S.tamam[k]) delete S.tamam[k]; else { S.tamam[k] = true; const used = FS.consume(S, m, R.H); if (used.length) toast(m.ad + ': ' + used.length + ' malzeme kilerden düşüldü'); }
       save(); if (!$('#sheet').hidden) sRecipe(d, s); render(); break;
+    }
+    case 'obkart': kartOy(+v); break;
+    case 'obkartsifir': OB.t.stil = {}; OB.kart = 0; drawOB(); break;
+    case 'obkartgeri': { const K = stilKartlari(OB.t); OB.kart = Math.max(0, (OB.kart || K.length) - 1); if (K[OB.kart]) delete OB.t.stil[K[OB.kart].id]; drawOB(); break; }
+    case 'ttsec': { const T = TT(b.dataset.sc); T[b.dataset.k] = v; b.parentElement.querySelectorAll('button').forEach((c) => c.setAttribute('aria-pressed', String(c === b))); break; }
+    case 'ttcok': { const T = TT(b.dataset.sc); const k = b.dataset.k; const arr = T[k] = T[k] || []; const i = arr.indexOf(v); if (i >= 0) arr.splice(i, 1); else arr.push(v); b.setAttribute('aria-pressed', String(i < 0)); if (b.dataset.sc === 'ob') OB.minB = null; break; }
+    case 'ttstil': { const T = TT(b.dataset.sc); T.stil = T.stil || {}; const cur = +T.stil[v] || 0; const nx = cur === 0 ? 1 : cur === 1 ? -1 : 0; if (nx) T.stil[v] = nx; else delete T.stil[v]; const x = FS.STIL.find((y) => y.id === v); b.outerHTML = stilChip(x, nx, b.dataset.sc); break; }
+    case 'gizgerial': { SD.istemem = (SD.istemem || []).filter((x) => x !== v); const row = b.closest('.ing'); if (row) row.remove(); toast('Tekrar önerilebilir; kaydedince geçerli olur'); break; }
+    case 'adim': { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(on)); break; }
+    case 'ikitutar': openSheet(shead('Neden iki tutar?') + '<p>Market ürünleri paketle satılır. Tarif 200 g nohut istiyorsa sen 1 kg’lık paketi alırsın.</p><p style="margin-top:10px"><b>Toplam</b>, kasada ödeyeceğin tutardır. <b>Bu hafta yiyeceklerin</b>, o paketlerden bu hafta menünde kullanılacak kısmın değeridir.</p><p style="margin-top:10px">Aradaki fark kilerine girer: bakliyat, makarna, yağ gibi dayanıklı ürünler sonraki haftalarda kullanılır, FitSepet onları bir daha almanı istemez. Bu yüzden bu hafta ödediğinin bir kısmı aslında sonraki haftaların alışverişidir.</p>'); break;
+    case 'istemem': {
+      const ri = S.plan.days[d][s]; const r = REC[ri]; if (!r) break;
+      S.tercih.istemem = S.tercih.istemem || []; if (!S.tercih.istemem.includes(ri)) S.tercih.istemem.push(ri);
+      const ti = Math.max(0, todayIdx()); let yeni = null, n = 0;
+      for (let dd = ti; dd < 7; dd++) for (const ss of Object.keys(S.plan.days[dd])) {
+        if (S.plan.days[dd][ss] !== ri || S.tamam[dd + ss]) continue;
+        let alts = []; try { alts = FS.alternatives(S, S.plan, dd, ss, 1); } catch (er) { alts = []; } if (!alts.length) continue;
+        S.plan.days[dd][ss] = alts[0].id; if (S.plan.locks) delete S.plan.locks[dd + ss]; yeni = yeni || alts[0].id; n++;
+      }
+      save(); closeSheet(); render(); olay('tarif_gizlendi');
+      toast(r.ad + ' bir daha önerilmeyecek' + (yeni ? '; yerine ' + REC[yeni].ad + ' geldi' + (n > 1 ? ' (' + n + ' öğün)' : '') : '')); break;
     }
     case 'disekle': sDisari(d, s || '', null); break;
     case 'disedit': { const x = (S.disari || []).find((e) => e.id === v); if (!x) break; const di = daysBetween(S.baslangic, x.tarih); if (di >= 0 && di < 7) sDisari(di, x.slot, v); break; }
@@ -1349,11 +1488,11 @@ document.addEventListener('click', (e) => {
     case 'maddset': { const box = $('#s_hane'); const i = box.children.length + 1; box.insertAdjacentHTML('beforeend', memberRow({ ad: '', yas: 30, cinsiyet: 'k', boy: 165, kilo: 65, hedef: 'koru' }, i)); break; }
     case 'mdel': { const el = b.closest('[data-mem]'); if (el) el.remove(); break; }
     // onboarding
-    case 'obnext': olay('kurulum_adim', { adim: OB.step + 1 }); if (OB.step === 3) OB.hane = readMembers($('#ob_hane')); if (OB.step >= OB_STEPS - 1) finishOB(); else { OB.step++; if (OB.step === 6) OB.minB = null; drawOB(); } break;
+    case 'obnext': olay('kurulum_adim', { adim: OB.step + 1 }); if (obAd() === 'hane') OB.hane = readMembers($('#ob_hane')); if (OB.step >= OB_STEPS - 1) finishOB(); else { OB.step++; if (obAd() === 'butce') OB.minB = null; drawOB(); } break;
     case 'obsp': { const f = b.dataset.f; OB.spor[f] = ['gun', 'sure', 'seviye'].includes(f) ? +v : v; drawOB(); break; }
     case 'obsphb': { const a2 = OB.spor.hb = OB.spor.hb || []; const i = a2.indexOf(v); if (i >= 0) a2.splice(i, 1); else if (a2.length >= 3) { toast('En fazla 3 bölge seçebilirsin'); break; } else a2.push(v); drawOB(); break; }
     case 'obspsakat': { const a2 = OB.spor.sakat; const i = a2.indexOf(v); if (i >= 0) a2.splice(i, 1); else a2.push(v); drawOB(); break; }
-    case 'obback': if (OB.step === 3) OB.hane = readMembers($('#ob_hane')); OB.step = Math.max(0, OB.step - 1); drawOB(); break;
+    case 'obback': if (obAd() === 'hane') OB.hane = readMembers($('#ob_hane')); OB.step = Math.max(0, OB.step - 1); drawOB(); break;
     case 'obdemo': $('#full').hidden = true; OB = null; S = demoState(); save(); genPlan(() => { S.tamam['0K'] = true; save(); go('bugun'); }); break;
     case 'obset': { const sc = b.dataset.sc, f = b.dataset.f; const val = f === 'aktivite' ? +v : v; if (sc === 'p') OB.p[f] = val; else if (sc === 't') OB.t[f] = val; else OB[f] = val; if (f === 'butceTipi' || f === 'strateji') OB.minB = null; drawOB(); break; }
     case 'obtog': { const f = b.dataset.f; const arr = f === 'marketler' ? OB.marketler : OB.t[f]; const i = arr.indexOf(v); if (i >= 0) arr.splice(i, 1); else arr.push(v); OB.minB = null; drawOB(); break; }
@@ -1361,6 +1500,7 @@ document.addEventListener('click', (e) => {
   }
 });
 document.addEventListener('input', (e) => {
+  if (e.target.dataset.sevara) { const q = e.target.value.trim().toLocaleLowerCase('tr-TR'); e.target.parentElement.querySelectorAll('.sevlist .chip').forEach((c) => { c.hidden = !!q && !c.dataset.ad.includes(q); }); }
   if (e.target.id === 'dad') { // yemeğin adı hazır seçenekten farklılaşınca seçili çipi kaldır
     const hp = DISARI_HAZIR.find((x) => x.id === $('#dhazir').value);
     if (hp && hp.ad !== e.target.value.trim()) { $('#dhazir').value = ''; document.querySelectorAll('[data-act=dishazir][aria-pressed=true]').forEach((c) => c.setAttribute('aria-pressed', 'false')); }
@@ -1375,13 +1515,20 @@ document.addEventListener('input', (e) => {
 document.addEventListener('change', (e) => {
   const t = e.target;
   if (t.dataset.obc) { OB.p[t.dataset.obc] = t.checked; }
+  if (t.dataset.tt) {
+    const T = TT(t.dataset.sc); const [grp, k] = t.dataset.tt.split('.'); T[grp] = T[grp] || {};
+    if (grp === 'ogunler' && !t.checked && ((k === 'K' && T.ogunler.O === false) || (k === 'O' && T.ogunler.K === false))) { t.checked = true; toast('Kahvaltı ve öğleden en az biri kalmalı'); return; }
+    T[grp][k] = t.checked;
+    if (grp === 'ekipman') { const nt = $('#mutfakNot_' + t.dataset.sc); if (nt) nt.textContent = mutfakNot(T.ekipman); }
+    if (t.dataset.sc === 'ob') { OB.minB = null; if (grp === 'ogunler') drawOB(); }
+  }
   if (t.dataset.obt) { OB.t[t.dataset.obt] = t.checked; OB.minB = null; }
   if (t.dataset.obx === 'yag') OB.t.pisirmeYagi = t.checked ? 'aycicek' : 'zeytin';
   if (t.dataset.obx === 'temel') { OB.temel = t.checked; OB.minB = null; }
   if (t.dataset.izin && window.FSIZ) { FSIZ.ayarla(t.dataset.izin, t.checked); toast(t.checked ? 'Açıldı' : 'Kapatıldı'); }
   if (t.dataset.spx && spDraft) { if (t.dataset.spx === 'aktif') spDraft.aktif = t.checked; else if (t.dataset.spx === 'makine') spDraft.makine = t.checked; else { spDraft.evEkipman = (spDraft.evEkipman || []).filter((x) => x !== t.dataset.spx); if (t.checked) spDraft.evEkipman.push(t.dataset.spx); } }
   if (t.dataset.obs && OB) { OB.spor.dambil = t.checked; }
-  if (t.dataset.obn && OB.step === 4) drawOB();
+  if (t.dataset.obn && obAd() === 'tercih') drawOB();
   if (t.dataset.rc && pendingReceipt) { const l = pendingReceipt.lines[+t.dataset.i]; if (t.dataset.rc === 'on') l.on = t.checked; if (t.dataset.rc === 'ing') l.ingId = t.value || null; if (t.dataset.rc === 't') l.tutar = Math.max(0, +t.value || 0); if (t.dataset.rc === 'g') l.g = Math.max(0, +t.value || 0); const y = $('#sheet .panel').scrollTop; drawReview(); $('#sheet .panel').scrollTop = y; }
 });
 document.addEventListener('change', (e) => {
