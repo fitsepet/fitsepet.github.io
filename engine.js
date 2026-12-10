@@ -104,14 +104,11 @@
   function ownDates(state) {
     const t = {}; for (const k of (state.fiyatKaynak || [])) { const key = k.ing + '|' + k.m; if (!t[key] || String(k.t) > t[key]) t[key] = String(k.t || ''); } return t;
   }
-  // Aday fiyatlar: senin fişin, Market Fiyatı (TÜBİTAK, 14 günden yeni), ortak havuz (45 günden yeni). En yenisi kazanır;
-  // aynı gün içinde öncelik: senin fişin > Market Fiyatı > ortak havuz.
+  // Aday fiyatlar: senin fişin, ortak havuz (45 günden yeni). En yenisi kazanır; aynı gün içinde senin fişin önce gelir.
   function bestPrice(state, id, m, now, od) {
     const c = [];
     const o = state.fiyatlar && state.fiyatlar[id] && state.fiyatlar[id][m];
     if (o > 0) c.push({ tip: 'fis', kg: o, son: (od || ownDates(state))[id + '|' + m] || '', s: 3 });
-    const rs = state.resmi; const r = rs && rs.fiyat && rs.fiyat[id] && rs.fiyat[id][m];
-    if (r && r.kg > 0 && String(rs.guncelleme) >= isoGunOnce(14, now)) c.push({ tip: 'resmi', kg: r.kg, son: String(rs.guncelleme), urun: r.urun || '', s: 2 });
     const h = state.havuz && state.havuz.fiyat && state.havuz.fiyat[id] && state.havuz.fiyat[id][m];
     if (h && h.kg > 0 && String(h.son) >= isoGunOnce(45, now)) c.push({ tip: 'havuz', kg: h.kg, son: String(h.son), fis: h.fis || 1, cihaz: h.cihaz || 1, s: 1 });
     if (!c.length) return null;
@@ -120,7 +117,7 @@
   }
   function priceOverrides(state, now) {
     const od = ownDates(state); const out = {};
-    const srcs = [state.fiyatlar || {}, (state.resmi && state.resmi.fiyat) || {}, (state.havuz && state.havuz.fiyat) || {}];
+    const srcs = [state.fiyatlar || {}, (state.havuz && state.havuz.fiyat) || {}];
     const ids = new Set(); srcs.forEach((x) => Object.keys(x).forEach((k) => ids.add(k)));
     for (const id of ids) {
       if (!ING[id]) continue;

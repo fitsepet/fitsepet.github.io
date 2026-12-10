@@ -31,8 +31,3 @@ Dosyaları değiştirince `sw.js` içindeki `SURUM` değerini artır (ör. `fits
 - Market fiyatları tahminidir; okutulan fişler o telefonda fiyatları günceller.
 - Fiş okuma ilk kullanımda okuma motorunu ve Türkçe dil paketini (yaklaşık 15 MB) jsDelivr'den indirir; sonra internetsiz çalışır.
 
-## Gerçek market fiyatları (Market Fiyatı · TÜBİTAK)
-- `tools/fiyat-cek.mjs` her malzeme için marketfiyati.org.tr'de bir arama yapar; market başına en ucuz 3 uygun ürünün kg/L fiyat medyanını `fiyatlar.json`'a yazar. Eşleştirme kuralları `tools/marketfiyati-esleme.json` içinde.
-- `.github/workflows/fiyat-guncelle.yml` bunu günde bir kez çalıştırır. **TÜBİTAK'tan kullanım izni gelene kadar kapalıdır**: izin gelince dosyadaki `schedule` ve `cron` satırlarının başındaki `#` kaldırılır.
-- Uygulama `fiyatlar.json`'u okur; 14 günden eski veri kullanılmaz. Fiyatı gelen ürünlerde "gerçek fiyat" etiketi ve kaynak satırı görünür, diğerleri tahmini kalır.
-- Testler: `node --test tools/test/fiyat-cek.test.mjs`

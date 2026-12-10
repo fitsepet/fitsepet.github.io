@@ -3,7 +3,7 @@
 'use strict';
 const FS = window.FS, D = FS.D;
 const KEY = 'fitsepet.v1';
-const SURUM = '1.8.1';
+const SURUM = '1.8.2';
 const SURUM_TARIH = '7 Aralık 2026';
 let installEvt = null;
 const standalone = () => { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } };
@@ -29,7 +29,7 @@ const tl = FS.tl, tl0 = FS.tl0;
 const ING = FS.ING, REC = FS.REC, MK = FS.MK;
 function todayIdx() { return S && S.baslangic ? daysBetween(S.baslangic, todayISO()) : -1; }
 function save() { ver++; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* depolama yoksa bellekte devam */ } if (!save._p && navigator.storage && navigator.storage.persist) { save._p = true; navigator.storage.persist().catch(() => {}); } }
-function load() { try { const t = localStorage.getItem(KEY); return t ? JSON.parse(t) : null; } catch (e) { return null; } }
+function load() { try { const t = localStorage.getItem(KEY); const s = t ? JSON.parse(t) : null; if (s && s.resmi) delete s.resmi; return s; } catch (e) { return null; } }
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('on'), 2600); }
 function weekStart(d) { const x = new Date(d); const k = (x.getDay() + 6) % 7; x.setDate(x.getDate() - k); x.setHours(0, 0, 0, 0); return x; }
 function shortDate(s) { const d = parseISO(s); return d.getDate() + ' ' + FS.MONTHS[d.getMonth()].slice(0, 3); }
@@ -150,7 +150,7 @@ function genPlan(done, opts) {
   // Ortak havuz açıksa menüden önce güncel fiyatları al (en fazla 2,5 sn bekle); menü gerçek fiyatlarla kurulsun
   const sonra = () => { olay('menu_olustu', { yeniden: !!(S && S.plan) }); if (done) done(); setTimeout(havuzSync, 400); };
   if (!(opts && opts.sessiz)) loaderShow(); syncEk();
-  const isler = [resmiYukle(true)];
+  const isler = [];
   if (window.FSHAVUZ && FSHAVUZ.acik() && S) { FSHAVUZ.durum(S); isler.push(FSHAVUZ.cek(S).catch(() => false)); }
   Promise.race([Promise.all(isler), new Promise((r) => setTimeout(r, 2500))]).then(() => genPlanRun(sonra, opts));
 }
@@ -309,10 +309,9 @@ function vListe() {
   R.marketTotals.forEach((x) => { h += '<div class="b' + (R.chosen.includes(x.m) ? ' on' : '') + '" title="' + esc(x.ad) + ': ' + tl(x.total) + (x.missing.length ? ' · bu markette olmayan: ' + esc(x.missing.join(', ')) : '') + '"><span>' + esc(x.ad) + '</span><span class="tr"><i style="width:' + (x.total / mx * 100).toFixed(1) + '%"></i></span><span class="v">' + tl0(x.total) + '</span></div>'; });
   h += '</div><p class="tiny mute" style="margin-top:6px">Tek market fiyatlarında o markette olmayan ürünler en ucuz diğer marketten alınmış sayılır. Her ürünü en ucuzdan alırsan ' + tl0(R.allTotal) + '.</p></div>';
   const srcs = R.list.map((x) => FS.priceSource(S, x.id, x.pick.m));
-  const say = (t) => srcs.filter((k) => k.tip === t).length; const nR = say('resmi'), nFis = say('fis'), nHv = say('havuz'), nGer = nR + nFis + nHv;
-  const parca = [nR ? 'Market Fiyatı ' + nR : '', nFis ? 'senin fişlerin ' + nFis : '', nHv ? 'ortak havuz ' + nHv : ''].filter(Boolean).join(', ');
-  h += '<div class="note" style="margin-bottom:12px">' + (nGer ? 'Gerçek fiyat: ' + nGer + '/' + R.list.length + ' ürün (' + parca + '). ' + (nGer < R.list.length ? 'Diğerleri tahmini.' : '') : 'Fiyatlar şimdilik tahmini. Fiş okuttukça senin marketinin gerçek fiyatları gelir.') +
-    (nR && S.resmi ? '<div class="tiny mute" style="margin-top:4px">Fiyat verisi: ' + esc(S.resmi.kaynak) + (S.resmi.konum ? ' · ' + esc(S.resmi.konum) : '') + ' · ' + esc(shortDate(S.resmi.guncelleme)) + '</div>' : '') + '</div>';
+  const say = (t) => srcs.filter((k) => k.tip === t).length; const nFis = say('fis'), nHv = say('havuz'), nGer = nFis + nHv;
+  const parca = [nFis ? 'senin fişlerin ' + nFis : '', nHv ? 'ortak havuz ' + nHv : ''].filter(Boolean).join(', ');
+  h += '<div class="note" style="margin-bottom:12px">' + (nGer ? 'Gerçek fiyat: ' + nGer + '/' + R.list.length + ' ürün (' + parca + '). ' + (nGer < R.list.length ? 'Diğerleri tahmini.' : '') : 'Fiyatlar şimdilik tahmini. Fiş okuttukça senin marketinin gerçek fiyatları gelir.') + '</div>';
   // liste
   let aisle = null;
   R.list.forEach((x) => {
@@ -702,26 +701,7 @@ function havuzSync(zorla) {
   FSHAVUZ.gonder(S).then((r) => { if (r.n) save(); return FSHAVUZ.cek(S, zorla || r.n > 0); })
     .then((ok) => { if (ok) { save(); if ($('#sheet').hidden) render(); } }).catch(() => { /* sonra yeniden denenir */ });
 }
-// Market Fiyatı (TÜBİTAK) verisi: GitHub'daki günlük iş fiyatlar.json'u yazar; burada okunur
-let resmiSon = 0;
-function resmiYukle(sessiz) {
-  if (!S || window.claude || !/^https?:$/.test(location.protocol) || Date.now() - resmiSon < 30 * 60 * 1000) return Promise.resolve(false);
-  resmiSon = Date.now();
-  return fetch('fiyatlar.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).then((j) => {
-    if (!j || !j.fiyat || typeof j.fiyat !== 'object' || !/^\d{4}-\d\d-\d\d$/.test(j.guncelleme || '')) return false;
-    if (S.resmi && S.resmi.guncelleme === j.guncelleme && S.resmi.konum === String(j.konum || '').slice(0, 40)) return false;
-    const f = {};
-    for (const id in j.fiyat) {
-      if (!ING[id] || !j.fiyat[id] || typeof j.fiyat[id] !== 'object') continue;
-      for (const m in j.fiyat[id]) { if (!MK[m]) continue; const v = j.fiyat[id][m]; const kg = Number(v && v.kg); if (kg > 0 && kg < 100000) (f[id] = f[id] || {})[m] = { kg: Math.round(kg * 100) / 100, urun: String((v && v.urun) || '').slice(0, 80) }; }
-    }
-    S.resmi = { kaynak: String(j.kaynak || 'Market Fiyatı').slice(0, 120), guncelleme: j.guncelleme, konum: String(j.konum || '').slice(0, 40), fiyat: f };
-    save(); if (!sessiz && $('#sheet').hidden) render();
-    return true;
-  }).catch(() => false);
-}
 function kaynakEtiket(src) {
-  if (src.tip === 'resmi') return 'Market Fiyatı · ' + shortDate(src.son) + (src.urun ? ' · ' + src.urun : '');
   if (src.tip === 'fis') return 'senin fişin';
   if (src.tip === 'havuz') return 'ortak havuz · ' + src.fis + ' fiş';
   return 'tahmini';
@@ -1596,7 +1576,7 @@ function start(data) {
   if (window.FSHAVUZ) FSHAVUZ.durum(S);
   if (!S.plan) { genPlan(() => render()); return; }
   if (syncEk()) save();
-  ver++; render(); setTimeout(havuzSync, 1500); setTimeout(() => resmiYukle(false), 300);
+  ver++; render(); setTimeout(havuzSync, 1500);
 }
 window.addEventListener('online', () => havuzSync());
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; if (S && S.plan && tab === 'bugun') render(); });
