@@ -1,7 +1,7 @@
 {
   "name": "FitSepet: bütçene göre diyet ve market",
   "short_name": "FitSepet",
-  "description": "Hedefine ve bütçene göre haftalık menü, gram gram alışveriş listesi, 7 markette fiyat karşılaştırması, fişten kiler ve harcama takibi.",
+  "description": "Hedefine ve bütçene göre haftalık menü, gram gram alışveriş listesi, 7 markette tahmini fiyat karşılaştırması, fişten kiler ve harcama takibi.",
   "id": "./",
   "start_url": "./#bugun",
   "scope": "./",
@@ -20,10 +20,16 @@
   "screenshots": [
     { "src": "store/01-bugun.png", "sizes": "1080x1920", "type": "image/png", "form_factor": "narrow", "label": "Günün tabağı ve öğünler" },
     { "src": "store/02-menu.png", "sizes": "1080x1920", "type": "image/png", "form_factor": "narrow", "label": "Haftalık menü ve maliyet" },
-    { "src": "store/03-liste.png", "sizes": "1080x1920", "type": "image/png", "form_factor": "narrow", "label": "7 market karşılaştırmalı alışveriş listesi" }
+    { "src": "store/03-liste.png", "sizes": "1080x1920", "type": "image/png", "form_factor": "narrow", "label": "7 markette tahmini fiyatlı alışveriş listesi" },
+    { "src": "store/04-fis.png", "sizes": "1080x1920", "type": "image/png", "form_factor": "narrow", "label": "Fişi okut, kilere ekle" },
+    { "src": "store/05-butce.png", "sizes": "1080x1920", "type": "image/png", "form_factor": "narrow", "label": "Aylık bütçe ve harcama" },
+    { "src": "store/06-hedef.png", "sizes": "1080x1920", "type": "image/png", "form_factor": "narrow", "label": "Hedefine göre kalori ve protein" },
+    { "src": "store/07-spor.png", "sizes": "1080x1920", "type": "image/png", "form_factor": "narrow", "label": "Salon, ev ya da karışık antrenman planı" },
+    { "src": "store/08-oynatici.png", "sizes": "1080x1920", "type": "image/png", "form_factor": "narrow", "label": "Hareket hareket antrenman oynatıcı" }
   ],
   "shortcuts": [
     { "name": "Alışveriş listesi", "url": "./#liste", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Fiş okut", "url": "./#kiler", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+    { "name": "Fiş okut", "url": "./#kiler", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Bugünün antrenmanı", "url": "./#spor", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
   ]
 }

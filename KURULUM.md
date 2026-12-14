@@ -1,4 +1,4 @@
-# FitSepet 1.0 — yayına alma
+# FitSepet — yayına alma
 
 Bu klasör olduğu gibi yayınlanır: derleme adımı ya da sunucu kodu yok. Bütün veriler kullanıcının telefonunda tutulur.
 
@@ -25,7 +25,7 @@ Neden ayrı repo: Play Store uygulamasının adres çubuğunu gizlemesi için `/
 - Gizlilik politikası adresi: `https://fitsepet.github.io/gizlilik.html`
 
 ## Güncelleme
-Dosyaları değiştirince `sw.js` içindeki `SURUM` değerini artır (ör. `fitsepet-1.0.2`). Kullanıcılar uygulamayı kapatıp açınca yeni sürüm gelir.
+Dosyaları değiştirince sürümü üç yerde birlikte artır: `sw.js` içindeki `SURUM` (ör. `fitsepet-1.8.5`), `app.js` başındaki `SURUM` ile `SURUM_TARIH`, ve `ayar.js` içindeki `surum`. Açık olan uygulamada üstte "Yeni sürüm hazır · Yenile" çıkar; dokununca yeni sürüm gelir.
 
 ## Bilinenler
 - Market fiyatları tahminidir; okutulan fişler o telefonda fiyatları günceller.

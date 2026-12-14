@@ -3,8 +3,8 @@
 'use strict';
 const FS = window.FS, D = FS.D;
 const KEY = 'fitsepet.v1';
-const SURUM = '1.8.3';
-const SURUM_TARIH = '7 Aralık 2026';
+const SURUM = '1.8.4';
+const SURUM_TARIH = '14 Aralık 2026';
 let installEvt = null;
 const standalone = () => { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } };
 let S = null;           // durum
@@ -30,6 +30,14 @@ const ING = FS.ING, REC = FS.REC, MK = FS.MK;
 function todayIdx() { return S && S.baslangic ? daysBetween(S.baslangic, todayISO()) : -1; }
 function save() { ver++; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* depolama yoksa bellekte devam */ } if (!save._p && navigator.storage && navigator.storage.persist) { save._p = true; navigator.storage.persist().catch(() => {}); } }
 function load() { try { const t = localStorage.getItem(KEY); const s = t ? JSON.parse(t) : null; if (s && s.resmi) delete s.resmi; return s; } catch (e) { return null; } }
+// yeni sürüm gelince tek dokunuşla yenile (kapatıp açmaya gerek yok)
+function yeniSurumHazir() {
+  if (document.getElementById('yenisurum')) return;
+  const b = document.createElement('div'); b.id = 'yenisurum'; b.setAttribute('role', 'status');
+  b.innerHTML = '<span>Yeni sürüm hazır.</span><button type="button">Yenile</button>';
+  b.querySelector('button').addEventListener('click', () => { try { save(); } catch (e) { /* kayıt zaten güncel */ } location.reload(); });
+  ($('#app') || document.body).appendChild(b);
+}
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('on'), 2600); }
 function weekStart(d) { const x = new Date(d); const k = (x.getDay() + 6) % 7; x.setDate(x.getDate() - k); x.setHours(0, 0, 0, 0); return x; }
 function shortDate(s) { const d = parseISO(s); return d.getDate() + ' ' + FS.MONTHS[d.getMonth()].slice(0, 3); }
@@ -1127,7 +1135,7 @@ function drawOB() {
   if (obAd() === 'hos') {
     h = '<div style="margin:auto 0;text-align:left"><div class="brand"><svg width="40" height="40" viewBox="0 0 64 64" aria-hidden="true"><use href="#logo"/></svg><span>Fit<b>Sepet</b></span></div>' +
       '<div style="width:220px;margin:26px auto 18px">' + plateSVG([{ c: '#e3402b', w: 3 }, { c: '#5f9e43', w: 2.4 }, { c: '#f4c03f', w: 2 }, { c: '#dd7736', w: 1.8 }, { c: '#efc39d', w: 2.2 }, { c: '#c69853', w: 1.6 }], { seed: 4 }) + '</div>' +
-      '<h1>Diyetini cüzdanına göre yaz.</h1><p class="mute" style="margin-top:10px">Hedefine göre haftalık menü, gram gram alışveriş listesi, 7 markette fiyat karşılaştırması, fişten kiler ve harcama takibi.</p></div>' +
+      '<h1>Diyetini cüzdanına göre yaz.</h1><p class="mute" style="margin-top:10px">Hedefine göre haftalık menü, gram gram alışveriş listesi, 7 markette tahmini fiyat karşılaştırması, fişten kiler ve harcama takibi.</p></div>' +
       '<div class="onb-foot" style="flex-direction:column"><button class="btn block" data-act="obnext">Kendi planımı kur</button><button class="btn ghost block" data-act="obdemo">Örnek profille gez</button>' + (window.FSIZ && FSIZ.canli ? '<label class="toggle" style="margin-top:6px;font-size:13.5px"><span>Anonim kullanım istatistiği göndererek uygulamanın gelişmesine yardım et<br><span class="tiny mute">Ad, ölçü, sağlık, bütçe ya da fiş bilgisi gönderilmez.</span></span><input type="checkbox" data-izin="istatistik"' + (FSIZ.izin().istatistik ? ' checked' : '') + '></label>' : '') + '<p class="tiny mute" style="text-align:center;margin-top:6px">18 yaş ve üstü içindir. Tıbbi beslenme tedavisi yerine geçmez.</p></div>';
   } else if (obAd() === 'profil') {
     h = bar + '<h1>Seni tanıyalım</h1><p class="mute" style="margin-top:6px">Günlük enerji ihtiyacını bunlardan hesaplıyoruz.</p>' +
@@ -1582,7 +1590,9 @@ window.addEventListener('online', () => havuzSync());
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; if (S && S.plan && tab === 'bugun') render(); });
 if ('serviceWorker' in navigator && window.self === window.top && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
   navigator.serviceWorker.register('sw.js').then((reg) => {
-    reg.addEventListener('updatefound', () => { const w = reg.installing; if (w) w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) toast('Yeni sürüm hazır; uygulamayı kapatıp açınca gelir'); }); });
+    reg.addEventListener('updatefound', () => { const w = reg.installing; if (w) w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) yeniSurumHazir(); }); });
+    // uygulama arka plandan dönünce yeni sürüm var mı bak (telefonda uygulama günlerce açık kalabiliyor)
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
   }).catch(() => { /* çerçeve içinde ya da desteklenmiyor */ });
 }
 const hot = window.claude && window.claude.hot;

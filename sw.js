@@ -2,15 +2,16 @@
  * - Uygulama dosyaları sürümlü önbellekte: internetsiz açılır.
  * - Sayfa (navigasyon) önce ağdan, olmazsa önbellekten: yeni sürüm internet varken hemen gelir.
  * - Yazı tipleri ve fiş okuma motoru (jsDelivr) ilk kullanımda önbelleğe alınır.
- * Yeni sürüm yayınlarken yalnızca SURUM'u artır.
+ * Yeni sürüm yayınlarken SURUM'u artır (app.js ve ayar.js'teki sürümle aynı olsun).
+ * Kurulumda dosyalar tarayıcı önbelleği atlanarak çekilir: yeni sürüm eski app.js ile kurulmaz.
  */
-const SURUM = 'fitsepet-1.8.3';
+const SURUM = 'fitsepet-1.8.4';
 const RUNTIME = 'fitsepet-runtime-1';
 const SHELL = ['./', 'index.html', 'app.js', 'engine.js', 'ayar.js', 'izleme.js', 'data.js', 'ocr.js', 'havuz.js', 'egzersiz.js', 'manifest.webmanifest', 'gizlilik.html',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/favicon-64.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(SURUM).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(SURUM).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {

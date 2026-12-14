@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>FitSepet</title>
-<meta name="description" content="Hedefine ve bütçene göre haftalık menü, gram gram alışveriş listesi, 7 markette fiyat karşılaştırması, fişten kiler ve harcama takibi.">
+<meta name="description" content="Hedefine ve bütçene göre haftalık menü, gram gram alışveriş listesi, 7 markette tahmini fiyat karşılaştırması, fişten kiler ve harcama takibi.">
 <meta name="theme-color" content="#16804a">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png">
@@ -279,6 +279,9 @@ input[type=range]{width:100%;accent-color:var(--green);height:32px}
 .note{background:var(--wheatSoft);border-radius:12px;padding:10px 12px;font-size:14px;margin:10px 0}
 #toast{position:absolute;left:16px;right:16px;bottom:84px;z-index:40;background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 14px;font-size:14px;font-weight:500;opacity:0;transform:translateY(10px);transition:.2s;pointer-events:none}
 #toast.on{opacity:1;transform:none}
+#yenisurum{position:absolute;left:16px;right:16px;top:calc(env(safe-area-inset-top) + 10px);z-index:45;display:flex;align-items:center;gap:10px;background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 10px 10px 14px;font-size:14px;font-weight:500}
+#yenisurum span{flex:1}
+#yenisurum button{border:0;border-radius:10px;padding:8px 14px;background:var(--bg);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
 .loader{position:absolute;inset:0;z-index:35;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center}
 .loader[hidden]{display:none}
 .loader svg{width:180px;height:180px}
@@ -341,7 +344,7 @@ label.btn{cursor:pointer;position:relative}
  <aside class="intro" aria-label="Prototip hakkında">
   <div class="brand"><svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true"><use href="#logo"/></svg>Fit<b>Sepet</b></div>
   <h1>Ne yiyeceğin, ne alacağın, kaça mal olacağı.</h1>
-  <p>Hedefine göre haftalık menü yazar, gram gram alışveriş listesi çıkarır, 7 zincir markette fiyatı karşılaştırır, fişini okuyup kilerini ve harcamanı tutar.</p>
+  <p>Hedefine göre haftalık menü yazar, gram gram alışveriş listesi çıkarır, 7 zincir markette tahmini fiyatları karşılaştırır, fişini okuyup kilerini ve harcamanı tutar.</p>
   <ol>
    <li><b>Menü</b>: yeniden oluştur, bir öğünü kilitle ya da değiştir.</li>
    <li><b>Liste</b>: hangi markette ne kadar tutar, iki markete bölersen ne kazanırsın.</li>
