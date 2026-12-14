@@ -10,7 +10,7 @@ self.FS_HAVUZ_AYAR = { url: '', anon: '', surum: '1.2' };
  */
 self.FS_IZLEME_AYAR = {
   adres: 'fitsepet.github.io',
-  surum: '1.8.3',
+  surum: '1.8.4',
   sentryLoader: 'https://js-de.sentry-cdn.com/382e4cbaf9d021ab56f1e72ad08074c5.min.js',
   phToken: 'phc_zNsuUcNYNb9pUSkQJigh6EqYnxdHaTapUWfveUwmz49N',
   phHost: 'https://eu.i.posthog.com',
